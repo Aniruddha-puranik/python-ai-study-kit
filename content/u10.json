@@ -1,0 +1,1057 @@
+{
+ "n": 10,
+ "id": "quality",
+ "stage": 2,
+ "title": "Types, tests, clean code",
+ "minutes": 95,
+ "idea": "Labels, automatic checks and tidy code let you change a program without fear of breaking it.",
+ "hook": "On Monday a helper changed one line in Chai Corner's billing code. He typed a plus where a minus should be. Every discount became an extra charge, and Meera spent the evening giving money back. A five-line test would have caught it in one second.",
+ "outcomes": [
+  "Add type hints and read what a type checker tells you",
+  "Write pytest tests for normal cases, edges and errors",
+  "Replace an SMS or payment with a stand-in in a test",
+  "Tidy code with Ruff and give a kind, useful review"
+ ],
+ "jobskill": "In most Python teams your code is not accepted until the tests, the linter and a teammate's review all say yes.",
+ "topics": [
+  {
+   "h": "Type hints: labels for your functions",
+   "plain": "A **type hint** says what kind of value a function expects and what it gives back. `prices: list[int]` means a list of whole numbers. `-> int` means the function returns a whole number.\n\nHints help three readers: you next month, your teammates, and your editor. VS Code can then suggest the right methods and warn you early.\n\nPython itself does not check hints when the program runs. If you pass the wrong type, Python still tries. So hints are labels, not guards. A separate tool checks them, and that is the next topic.\n\n`str | None` means a string or nothing.",
+   "like": "Kitchen jars with labels. The label \"salt\" does not stop you putting sugar inside. But it saves everyone from tasting each jar.",
+   "code": [
+    {
+     "title": "Hints on real functions",
+     "src": "def bill(prices: list[int], discount: int = 0) -> int:\n    return sum(prices) - discount\n\ndef find_phone(name: str, book: dict[str, str]) -> str | None:\n    return book.get(name)\n\nphones = {\"Asha\": \"98450\"}\nprint(bill([20, 25], discount=5))\nprint(find_phone(\"Asha\", phones))\nprint(find_phone(\"Ravi\", phones))\n\n# Python does not stop a wrong type\ndef double(number: int) -> int:\n    return number * 2\n\nprint(double(\"chai\"))",
+     "out": "40\n98450\nNone\nchaichai",
+     "run": true,
+     "say": "`dict[str, str]` means the keys and the values are both strings. The last call breaks the hint, yet Python runs it and repeats the text.",
+     "lang": "python"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Hint",
+     "Means"
+    ],
+    "rows": [
+     [
+      "int, str, float, bool",
+      "the basic types"
+     ],
+     [
+      "list[int]",
+      "list of whole numbers"
+     ],
+     [
+      "dict[str, int]",
+      "text keys, number values"
+     ],
+     [
+      "str | None",
+      "text, or nothing"
+     ],
+     [
+      "-> None",
+      "returns nothing"
+     ]
+    ]
+   }
+  },
+  {
+   "h": "Type checkers: mypy and pyright",
+   "plain": "A **type checker** reads your code without running it. It compares the hints with how you use each function. If something does not fit, it tells you the line.\n\nTwo popular ones are **mypy** and **pyright**. The Python extension in VS Code uses Pylance, which is built on pyright. So you may see these warnings while you type.\n\nThe best catch is a forgotten `None`. A function may return nothing, and your code uses the answer anyway. Without a checker you learn about that from an angry customer. With a checker you learn about it in seconds.",
+   "like": "A friend reads your exam form before you post it. She spots the empty box. The office never sees the mistake.",
+   "code": [
+    {
+     "title": "shop.py, with two mistakes",
+     "src": "def bill(prices: list[int]) -> int:\n    return sum(prices)\n\ndef find_phone(name: str) -> str | None:\n    book = {\"Asha\": \"98450\"}\n    return book.get(name)\n\nbill(\"20\")\nprint(len(find_phone(\"Ravi\")))",
+     "run": false,
+     "say": "Can you spot both? One call passes text and not a list. The other takes the length of something that may be `None`.",
+     "lang": "python"
+    },
+    {
+     "title": "Run mypy",
+     "src": "uv add --dev mypy\nuv run mypy shop.py",
+     "run": false,
+     "say": "Each line gives the file, the line number and what does not fit. mypy did not run the program, so nobody saw a crash.",
+     "lang": "bash",
+     "out": "shop.py:8: error: Argument 1 to \"bill\" has incompatible\n    type \"str\"; expected \"list[int]\"  [arg-type]\nshop.py:9: error: Argument 1 to \"len\" has incompatible\n    type \"str | None\"; expected \"Sized\"  [arg-type]\nFound 2 errors in 1 file (checked 1 source file)"
+    }
+   ],
+   "trap": {
+    "bad": "phone = find_phone(\"Ravi\")\nprint(len(phone))",
+    "good": "phone = find_phone(\"Ravi\")\nif phone is not None:\n    print(len(phone))",
+    "why": "`None` has no length, so the first one crashes. After the `if`, the checker knows that `phone` is a string."
+   }
+  },
+  {
+   "h": "Your first test with pytest",
+   "plain": "A **test** is a small function that runs your code and checks the answer. You already know `assert`: it does nothing if the statement is true, and it raises an error if not.\n\n**pytest** finds and runs your tests. Put them in files named `test_something.py`, in functions named `test_something`. Then type one command.\n\nA good test has three parts: set things up, do one thing, check the result. People call this arrange, act, assert.\n\nWhy bother? Next month you will change this code. The tests tell you at once if you broke something that used to work.",
+   "like": "Meera tastes the chai before the first cup goes out. It takes five seconds, and it saves a whole pot of angry customers.",
+   "code": [
+    {
+     "title": "billing.py",
+     "src": "def with_discount(total: int, percent: int) -> int:\n    if not 0 <= percent <= 100:\n        raise ValueError(\"percent must be 0 to 100\")\n    return total - total * percent // 100",
+     "run": false,
+     "say": "This is the code we want to trust. It works in whole rupees, so it uses `//`.",
+     "lang": "python"
+    },
+    {
+     "title": "test_billing.py",
+     "src": "from billing import with_discount\n\ndef test_ten_percent_off() -> None:\n    total = 200                          # arrange\n    result = with_discount(total, 10)    # act\n    assert result == 180                 # assert\n\ndef test_no_discount() -> None:\n    assert with_discount(200, 0) == 200",
+     "run": false,
+     "say": "The name of each test says what should be true. When one fails, the name alone tells you what broke.",
+     "lang": "python"
+    },
+    {
+     "title": "Run it",
+     "src": "uv add --dev pytest\nuv run pytest",
+     "run": false,
+     "say": "`--dev` means that only developers need this package. If someone writes `+` in place of `-` in `billing.py`, pytest shows what it got and what you expected.",
+     "lang": "bash",
+     "out": "test_billing.py F.                              [100%]\n\n>       assert result == 180\nE       assert 220 == 180\n\nFAILED test_billing.py::test_ten_percent_off\n1 failed, 1 passed"
+    }
+   ],
+   "diagram": {
+    "title": "The testing loop",
+    "caption": "A failing test is useful: it shows you exactly where to look.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Write a test",
+      "k": "start",
+      "s": "what should happen"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Run pytest",
+      "k": "step"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "All passed?",
+      "k": "decision"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Commit",
+      "k": "out",
+      "s": "safe to share"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 2,
+      "t": "Read and fix",
+      "k": "note",
+      "s": "got vs expected"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d",
+      "l": "yes"
+     },
+     {
+      "f": "c",
+      "t": "e",
+      "l": "no"
+     },
+     {
+      "f": "e",
+      "t": "b",
+      "l": "again",
+      "back": true
+     }
+    ]
+   }
+  },
+  {
+   "h": "Many cases with parametrize",
+   "plain": "One test with one normal number is not enough. Bugs hide at the edges: zero, an empty list, the biggest allowed value, a value just past it.\n\nYou could copy the test five times. **Parametrize** is better. You write the test once and give it a table of cases. pytest runs it once for each row and reports each row separately.\n\nYou should also test that bad input is refused. `with pytest.raises(ValueError):` passes only if the code inside raises that error. If no error comes, the test fails.",
+   "like": "Checking a new lock. You do not try only the right key. You also try the wrong key, half a turn, and no key at all.",
+   "code": [
+    {
+     "title": "test_discount.py",
+     "src": "import pytest\n\nfrom billing import with_discount\n\n@pytest.mark.parametrize(\n    (\"total\", \"percent\", \"expected\"),\n    [\n        (200, 10, 180),  # normal\n        (200, 0, 200),   # lowest percent\n        (200, 100, 0),   # highest percent\n        (0, 50, 0),      # empty bill\n    ],\n)\ndef test_with_discount(total, percent, expected):\n    assert with_discount(total, percent) == expected\n\n@pytest.mark.parametrize(\"percent\", [-1, 101])\ndef test_refuses_bad_percent(percent):\n    with pytest.raises(ValueError):\n        with_discount(200, percent)",
+     "run": false,
+     "say": "The first part names the columns, and each tuple is one row. Four rows plus two bad values make 6 tests. `uv run pytest -v` lists them one by one.",
+     "lang": "python",
+     "out": "test_with_discount[200-10-180] PASSED\ntest_with_discount[200-0-200] PASSED\ntest_with_discount[200-100-0] PASSED\ntest_with_discount[0-50-0] PASSED\ntest_refuses_bad_percent[-1] PASSED\ntest_refuses_bad_percent[101] PASSED\n6 passed"
+    }
+   ],
+   "points": [
+    "Good cases to try: empty, one, zero, negative, the limit, just past the limit.",
+    "Found a bug? First write a test that fails because of it. Then fix the code."
+   ]
+  },
+  {
+   "h": "Fixtures: shared set-up",
+   "plain": "Many tests need the same starting data: a menu, a customer, a temporary file. A **fixture** is a function that prepares it.\n\nPut `@pytest.fixture` above the function. Any test that has the fixture's name as a parameter gets its result. You do not call it yourself. pytest sees the name and does it for you.\n\nEach test gets a fresh copy. So one test cannot spoil the data for the next.\n\npytest has some ready fixtures too. `tmp_path` gives each test its own empty folder, so your tests never touch real files.",
+   "like": "On a cooking show, bowls of chopped onion are waiting for every cook. Each cook gets a fresh bowl, and nobody uses another cook's leftovers.",
+   "code": [
+    {
+     "title": "test_menu.py",
+     "src": "import json\n\nimport pytest\n\ndef save_menu(menu, path):\n    path.write_text(json.dumps(menu), encoding=\"utf-8\")\n\n@pytest.fixture\ndef menu():\n    return {\"chai\": 10, \"vada\": 15}\n\ndef test_total(menu):\n    assert sum(menu.values()) == 25\n\ndef test_save_menu(menu, tmp_path):\n    path = tmp_path / \"menu.json\"\n    save_menu(menu, path)\n    text = path.read_text(encoding=\"utf-8\")\n    assert json.loads(text) == menu",
+     "run": false,
+     "say": "Both tests ask for `menu` by name. The second one also asks for `tmp_path`, which is a `Path` from Unit 6. In a real project, `save_menu` lives in its own file.",
+     "lang": "python",
+     "out": "test_menu.py ..                                 [100%]\n2 passed"
+    }
+   ],
+   "diagram": {
+    "title": "How a fixture reaches your test",
+    "caption": "The matching name is the whole trick.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "test_total(menu)",
+      "k": "start",
+      "s": "pytest reads the name"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Find fixture menu",
+      "k": "step",
+      "s": "same name"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Run the fixture",
+      "k": "step",
+      "s": "fresh data"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Run the test",
+      "k": "out",
+      "s": "menu is filled in"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     }
+    ]
+   },
+   "points": [
+    "To clean up after a test, use `yield` in place of `return` in the fixture. The lines after `yield` run at the end, as in Unit 9.",
+    "Put fixtures that many files need in a file called `conftest.py`."
+   ],
+   "trap": {
+    "bad": "def test_total():\n    assert len(menu()) == 2",
+    "good": "def test_total(menu):\n    assert len(menu) == 2",
+    "why": "You never call a fixture with brackets. Write its name as a parameter."
+   }
+  },
+  {
+   "h": "Mocking: a stand-in for the real thing",
+   "plain": "Some code sends an SMS, takes a payment or calls a website. You do not want that to happen in a test. It is slow, it costs money, and it fails when the network is down.\n\nA **mock** is a stand-in object. It looks like the real thing, but it only writes down how it was used. Afterwards you ask: were you called, and with what?\n\nThis is easy when your function receives its helper as a parameter. Pass the real one in the app and the mock in the test. This is called **dependency injection**. You will see it again in FastAPI.",
+   "like": "In a fire drill nobody lights a fire. A bell stands in for it, and you check that people did the right things.",
+   "code": [
+    {
+     "title": "No real SMS is sent",
+     "src": "from unittest.mock import Mock\n\ndef send_bill(name: str, total: int, sms) -> str:\n    if total == 0:\n        return \"nothing to pay\"\n    sms.send(name, f\"Please pay {total}\")\n    return \"sent\"\n\nfake_sms = Mock()\nassert send_bill(\"Asha\", 45, fake_sms) == \"sent\"\nfake_sms.send.assert_called_once_with(\"Asha\", \"Please pay 45\")\n\nfake_sms = Mock()\nassert send_bill(\"Ravi\", 0, fake_sms) == \"nothing to pay\"\nfake_sms.send.assert_not_called()\nprint(\"both checks passed\")",
+     "out": "both checks passed",
+     "run": true,
+     "say": "`Mock()` accepts any method call and remembers it. The `assert_...` methods check what it remembers, and raise an error if it does not match.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Same function, two helpers",
+    "caption": "send_bill does not know which one it got.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "In the app",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 2,
+      "r": 0,
+      "t": "In the test",
+      "k": "start"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "send_bill",
+      "k": "step",
+      "s": "takes sms as input"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Real SMS client",
+      "k": "out",
+      "s": "sends a message"
+     },
+     {
+      "id": "e",
+      "c": 2,
+      "r": 2,
+      "t": "Mock",
+      "k": "store",
+      "s": "only writes it down"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "c",
+      "l": "real one"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "fake one"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "c",
+      "t": "e"
+     }
+    ]
+   },
+   "points": [
+    "Mock only the edges: network, payments, email, the clock. Run your own logic for real.",
+    "If you cannot pass the helper in, pytest's `monkeypatch` fixture can swap it during a test."
+   ]
+  },
+  {
+   "h": "Ruff: tidy code without arguments",
+   "plain": "Teams waste time on small things: spaces, quotes, unused imports. **Ruff** ends that. It does two jobs, and it is very fast.\n\n`ruff format` lays out your code in one standard style. This is formatting. `ruff check` looks for likely mistakes, such as an unused name or a list as a default value. This is **linting**.\n\nYou write the settings once in `pyproject.toml`, so the whole team has the same rules. Add `--fix` and Ruff repairs the safe ones itself. Each rule has a code, such as F841. Look it up in the Ruff docs when you do not understand it.",
+   "like": "A tailor irons the shirt, that is formatting. Then he points at a missing button, that is linting.",
+   "code": [
+    {
+     "title": "Rules in pyproject.toml",
+     "src": "[tool.ruff.lint]\nselect = [\"E\", \"F\", \"I\", \"B\", \"UP\"]",
+     "run": false,
+     "say": "E and F find common mistakes. I sorts the imports. B finds likely bugs. UP suggests newer Python style.",
+     "lang": "toml"
+    },
+    {
+     "title": "messy.py",
+     "src": "def total(prices, extras=[]):\n    t = 0\n    unused = 1\n    for p in prices+extras: t = t+p\n    return t",
+     "run": false,
+     "say": "It runs, but Ruff will complain about three things. You met the list default in Unit 4.",
+     "lang": "python"
+    },
+    {
+     "title": "Check and format",
+     "src": "uv add --dev ruff\nuv run ruff check messy.py --output-format concise\nuv run ruff format messy.py",
+     "run": false,
+     "say": "The numbers after the name are the line and the column. Formatting fixes the layout, but you must fix the default list yourself.",
+     "lang": "bash",
+     "out": "messy.py:1:26: B006 Do not use mutable data structures\n    for parameter defaults\nmessy.py:3:5: F841 Local variable `unused` is assigned to\n    but never used\nmessy.py:4:27: E701 Multiple statements on one line (colon)\nFound 3 errors.\n1 file reformatted"
+    }
+   ],
+   "diagram": {
+    "title": "Checks before you share code",
+    "caption": "The quick checks go first, so you hear about problems early.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "ruff format",
+      "k": "start",
+      "s": "tidy layout"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "ruff check",
+      "k": "step",
+      "s": "likely mistakes"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "mypy",
+      "k": "step",
+      "s": "types fit together"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "pytest",
+      "k": "step",
+      "s": "answers are right"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Pull request",
+      "k": "out",
+      "s": "a person reads it"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Small functions and code review",
+   "plain": "Clean code is code that the next person can read quickly. Three habits do most of the work. Give things honest names. Let one function do one job. Keep functions short enough to see at once.\n\nSmall functions are also easy to test. A function that reads, adds up and prints is hard to test. Three small ones are easy.\n\nIn a team, someone reads your changes before they go in. This is **code review**. Keep your pull request small, and say what it does and why. When you review, talk about the code and not the person. Ask questions, and say what you like too.",
+   "like": "A kitchen with one cook who chops, fries, serves and takes money gets stuck. Give each person one job, and you can see at once where the problem is.",
+   "code": [
+    {
+     "title": "One job each",
+     "src": "def parse_line(line: str) -> tuple[str, int]:\n    item, amount = line.split(\",\")\n    return item.strip(), int(amount)\n\ndef total_sales(lines: list[str]) -> int:\n    return sum(parse_line(line)[1] for line in lines)\n\ndef report(lines: list[str]) -> str:\n    return f\"{len(lines)} orders, total {total_sales(lines)}\"\n\nassert parse_line(\" chai , 20\") == (\"chai\", 20)\nassert total_sales([]) == 0\nprint(report([\"chai, 20\", \"vada, 15\"]))",
+     "out": "2 orders, total 35",
+     "run": true,
+     "say": "Each function has one job, so each check is one line. `report` returns text and does not print it, so you can test it too.",
+     "lang": "python"
+    },
+    {
+     "title": "A kind, useful review comment",
+     "src": "Not so good:\n  \"This is wrong. Why would you do this?\"\n\nBetter:\n  \"If lines is empty, this divides by zero. Could we\n   return 0 in that case? A test for the empty list\n   would help too. I like the name parse_line.\"",
+     "run": false,
+     "say": "Say what goes wrong, when it happens, and one way to fix it.",
+     "lang": "text"
+    }
+   ],
+   "table": {
+    "cols": [
+     "A reviewer asks",
+     "Look for"
+    ],
+    "rows": [
+     [
+      "Is it right?",
+      "empty, zero, None, errors"
+     ],
+     [
+      "Is it clear?",
+      "honest names, one job"
+     ],
+     [
+      "Is it tested?",
+      "a test for the new thing"
+     ],
+     [
+      "Is it safe?",
+      "no passwords in the code"
+     ],
+     [
+      "Is it small?",
+      "one topic per pull request"
+     ]
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "Types + tests",
+   "blocks": [
+    {
+     "t": "code",
+     "x": "def bill(prices: list[int]) -> int:"
+    },
+    {
+     "t": "li",
+     "x": [
+      "hints = ==labels, not guards==",
+      "Python ignores them at run time",
+      "mypy / pyright check them",
+      "str | None -> check for None first!"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "pytest"
+    },
+    {
+     "t": "li",
+     "x": [
+      "file: test_x.py   function: test_x",
+      "run: uv run pytest",
+      "3 parts: __Arrange, Act, Assert__"
+     ]
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "write test",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "run",
+        "k": "step"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "fix or commit",
+        "k": "out"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c"
+       }
+      ]
+     }
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "need",
+      "use"
+     ],
+     "rows": [
+      [
+       "many cases",
+       "parametrize"
+      ],
+      [
+       "error expected",
+       "pytest.raises"
+      ],
+      [
+       "shared set-up",
+       "fixture"
+      ],
+      [
+       "temp folder",
+       "tmp_path"
+      ],
+      [
+       "fake SMS",
+       "Mock"
+      ]
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "Bugs live at the edges: empty, zero, limit, limit + 1."
+    }
+   ]
+  },
+  {
+   "title": "Clean code + review",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Ruff"
+    },
+    {
+     "t": "li",
+     "x": [
+      "ruff format = iron the shirt",
+      "ruff check = find the missing button",
+      "ruff check --fix = safe repairs"
+     ]
+    },
+    {
+     "t": "box",
+     "x": "format -> check -> mypy -> pytest -> PR"
+    },
+    {
+     "t": "h",
+     "x": "Small functions"
+    },
+    {
+     "t": "li",
+     "x": [
+      "1 function = ==1 job==",
+      "honest names",
+      "return values, print at the end"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Mock only the edges"
+    },
+    {
+     "t": "p",
+     "x": "network, payment, email, clock"
+    },
+    {
+     "t": "code",
+     "x": "fake = Mock()\nsend_bill(\"Asha\", 45, fake)\nfake.send.assert_called_once()"
+    },
+    {
+     "t": "h",
+     "x": "Review"
+    },
+    {
+     "t": "p",
+     "x": "talk about the __code__, not the person"
+    },
+    {
+     "t": "p",
+     "x": "small PR = quick, better review"
+    },
+    {
+     "t": "trick",
+     "x": "Review = Right? Clear? Tested? Safe? Small?"
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Add tax, with labels",
+   "level": "easy",
+   "task": "Write `add_tax(price: int, percent: int = 5) -> int`. It returns the price plus the tax, in whole rupees. Round the tax down with `//`. If `price` is negative, raise `ValueError`. Put type hints on both parameters and on the return value.",
+   "starter": "def add_tax(price, percent=5):\n    # TODO: add type hints, refuse a negative price, add the tax\n    return price",
+   "hint": "Do the check first, on its own line. For the tax, multiply before you divide, or small prices will lose their tax.",
+   "solution": "def add_tax(price: int, percent: int = 5) -> int:\n    if price < 0:\n        raise ValueError(\"price cannot be negative\")\n    return price + price * percent // 100",
+   "tests": "from typing import get_type_hints\nassert add_tax(200) == 210, \"5 percent of 200 is 10, so the answer is 210\"\nassert add_tax(50, 12) == 56, \"12 percent of 50 is 6, so the answer is 56\"\nassert add_tax(19) == 19, \"5 percent of 19 is less than 1 rupee, so round it down to 0\"\nassert add_tax(0) == 0, \"A free item stays free\"\ntry:\n    add_tax(-1)\nexcept ValueError:\n    pass\nelse:\n    assert False, \"A negative price should raise ValueError\"\nassert get_type_hints(add_tax) == {\"price\": int, \"percent\": int, \"return\": int}, \"Add hints for price, percent and the return value\""
+  },
+  {
+   "title": "Be the tester",
+   "level": "medium",
+   "task": "This time you write the checks. `check_discount(discount)` receives somebody's discount function. `discount(total, percent)` should take the percent off. Every percent from 0 to 100 is allowed, and it must raise `ValueError` for anything else. If the function is right, do nothing. If it has a bug, your check must fail with an `assert`. We will hand you one good version and six broken ones.",
+   "starter": "def check_discount(discount):\n    assert discount(200, 10) == 180\n    # TODO: this check misses some bugs. Add more cases",
+   "hint": "Think of a lock tester. Which values sit exactly on the limit, and which sit just outside? For the outside ones, `try` with `else` from Unit 6 can notice that no error came.",
+   "solution": "def check_discount(discount):\n    assert discount(200, 10) == 180\n    assert discount(200, 0) == 200\n    assert discount(200, 100) == 0\n    for percent in (-1, 101):\n        try:\n            discount(200, percent)\n        except ValueError:\n            pass\n        else:\n            assert False, f\"{percent} should be refused\"",
+   "tests": "def make(low=0, high=100, sign=-1):\n    def discount(total, percent):\n        if not low <= percent <= high:\n            raise ValueError(\"bad percent\")\n        return total + sign * (total * percent // 100)\n    return discount\n\ndef catches(discount):\n    try:\n        check_discount(discount)\n    except Exception:\n        return True\n    return False\n\ncheck_discount(make())  # the good version must pass\nassert catches(make(sign=1)), \"Missed a bug: this one adds the discount\"\nassert catches(lambda total, percent: 180), \"Missed a bug: this one always answers 180\"\nassert catches(make(low=1)), \"Missed a bug: this one refuses 0 percent\"\nassert catches(make(high=99)), \"Missed a bug: this one refuses 100 percent\"\nassert catches(make(high=10_000)), \"Missed a bug: this one accepts more than 100 percent\"\nassert catches(make(low=-10_000)), \"Missed a bug: this one accepts a negative percent\""
+  },
+  {
+   "title": "Build your own stand-in",
+   "level": "stretch",
+   "task": "Write a class `FakeSms` with a list `sent` and a method `send(phone, text)`. The method adds the tuple `(phone, text)` to `sent`. Then write `notify_ready(orders, sms)`. Each order is a dict with `phone`, `item` and `ready`. For every ready order, send the text `Your chai is ready` (with the right item) and return how many messages were sent. Skip orders with an empty phone.",
+   "starter": "class FakeSms:\n    def __init__(self):\n        self.sent = []\n\n    # TODO: add send(phone, text)\n\n\ndef notify_ready(orders, sms):\n    # TODO: send a message for each ready order\n    return 0",
+   "hint": "`notify_ready` must use the `sms` object it was given, whatever kind it is. Count inside the function, because a real SMS client has no `sent` list.",
+   "solution": "class FakeSms:\n    def __init__(self):\n        self.sent = []\n\n    def send(self, phone, text):\n        self.sent.append((phone, text))\n\n\ndef notify_ready(orders, sms):\n    count = 0\n    for order in orders:\n        if order[\"ready\"] and order[\"phone\"]:\n            sms.send(order[\"phone\"], f\"Your {order['item']} is ready\")\n            count += 1\n    return count",
+   "tests": "orders = [\n    {\"phone\": \"111\", \"item\": \"chai\", \"ready\": True},\n    {\"phone\": \"222\", \"item\": \"vada\", \"ready\": False},\n    {\"phone\": \"\", \"item\": \"coffee\", \"ready\": True},\n    {\"phone\": \"333\", \"item\": \"samosa\", \"ready\": True},\n]\nfake = FakeSms()\nfake.send(\"999\", \"test\")\nassert fake.sent == [(\"999\", \"test\")], \"send should add the tuple (phone, text) to sent\"\nfake = FakeSms()\nassert notify_ready(orders, fake) == 2, \"Two orders are ready and have a phone number\"\nassert fake.sent == [(\"111\", \"Your chai is ready\"), (\"333\", \"Your samosa is ready\")], \"Check who got a message, and the exact text\"\nassert notify_ready([], FakeSms()) == 0, \"No orders, no messages\"\n\nclass RealLookingSms:\n    calls = 0\n    def send(self, phone, text):\n        RealLookingSms.calls += 1\n\nassert notify_ready(orders, RealLookingSms()) == 2, \"Do not read sms.sent in notify_ready. A real client has no such list\"\nassert RealLookingSms.calls == 2, \"Use the sms object that was passed in\""
+  }
+ ],
+ "project": {
+  "title": "Make an old project safe",
+  "brief": "Take the project you made in Unit 7 or Unit 8 and bring it up to team standard. You will not add features. You will make it easy to trust.",
+  "steps": [
+   "Run `uv add --dev pytest ruff mypy` in the project.",
+   "Add type hints to every function, then run mypy and fix what it reports.",
+   "Split the longest function into two or three small ones.",
+   "Write at least 8 test cases, with one parametrized test and one `pytest.raises`.",
+   "Run `ruff format` and `ruff check --fix`, and read the rules that you broke.",
+   "Open a pull request on GitHub, and review your own change with the five reviewer questions."
+  ],
+  "done": [
+   "`uv run pytest`, `uv run mypy .` and `uv run ruff check .` all finish with no errors.",
+   "If you break one line on purpose, at least one test fails.",
+   "The pull request says what changed and why."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "A function says `number: int`, and you pass a string. What does Python do when it runs the call?",
+   "o": [
+    "It raises a TypeError at once",
+    "It changes the string to an int",
+    "It runs the call anyway",
+    "It prints a warning"
+   ],
+   "a": 2,
+   "why": "Python does not check hints at run time, so any error comes later or not at all."
+  },
+  {
+   "q": "Which function will pytest run as a test?",
+   "o": [
+    "test_total",
+    "total_test",
+    "check_total",
+    "TotalTest"
+   ],
+   "a": 0,
+   "why": "pytest collects functions whose names start with `test`."
+  },
+  {
+   "q": "What does `str | None` tell the reader?",
+   "o": [
+    "The value is the text None",
+    "The value is always a string",
+    "The value is a list of strings",
+    "The value may be a string or nothing"
+   ],
+   "a": 3,
+   "why": "So the caller has to handle the `None` case."
+  },
+  {
+   "q": "How does a test get data from a fixture called `menu`?",
+   "o": [
+    "It calls menu()",
+    "It has a parameter called menu",
+    "It imports menu from pytest",
+    "It uses a global variable"
+   ],
+   "a": 1,
+   "why": "pytest matches the parameter name with the fixture name."
+  },
+  {
+   "q": "Which of these is the best one to replace with a mock?",
+   "o": [
+    "A function that adds prices",
+    "A list of menu items",
+    "A call that takes a real payment",
+    "The function you are testing"
+   ],
+   "a": 2,
+   "why": "Mock the slow or risky edge, and run your own logic for real."
+  },
+  {
+   "q": "What does `ruff format` do?",
+   "o": [
+    "Runs your tests",
+    "Sets a standard layout",
+    "Checks the types",
+    "Finds slow code"
+   ],
+   "a": 1,
+   "why": "Formatting is about layout, while `ruff check` looks for likely mistakes."
+  }
+ ],
+ "interview": [
+  {
+   "q": "Python does not enforce type hints. So why use them?",
+   "a": "They tell the reader what goes in and out, and the editor can give better help. A checker such as mypy finds mistakes before the code runs, most often a missing `None` check. They matter more as the team and the code grow."
+  },
+  {
+   "q": "What is the difference between a unit test and an integration test?",
+   "a": "A unit test checks one small piece alone, so it is fast and points at the exact problem. An integration test checks that several parts work together, such as the code and a real database. I write many unit tests and a smaller number of integration tests."
+  },
+  {
+   "q": "When do you use a mock, and what can go wrong?",
+   "a": "I mock things outside my code, such as a payment service, so the test is fast and safe. The risk is that the mock does not behave like the real service, and the test passes while the app is broken. So I mock as little as I can, and I also keep some tests against the real thing."
+  },
+  {
+   "q": "How do you handle a review comment you do not agree with?",
+   "a": "I first make sure I understood it, and I ask a question if not. Then I explain my reason with an example or a test. If it is a matter of taste, I follow the team's style. The aim is good code, not winning."
+  }
+ ],
+ "recall": [
+  "Hints are not checked when the program runs.",
+  "`str | None` means: handle the `None` case.",
+  "A test: arrange, act, assert.",
+  "`parametrize` runs one test with many rows of data.",
+  "A fixture is asked for by name, never called.",
+  "`ruff format` tidies, `ruff check` finds likely mistakes."
+ ],
+ "ai": {
+  "prompt": "I am learning pytest. I will paste one small Python function. Do not write tests for me. Ask me which cases I would test, one question at a time, until I have the normal case, the edges and the errors. Then I will write the tests and paste them. Tell me which bugs my tests would still miss, but let me write the fix.",
+  "check": "AI tests can pass without testing much. Break your function on purpose, and check that a test fails. If all of them still pass, the tests are too weak."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Types, tests, clean code",
+    "sub": "Change code without fear",
+    "say": [
+     {
+      "c": "Someone fixed one line at Chai Corner, and every bill went up by ten percent."
+     },
+     {
+      "c": "Today you learn how teams catch that before any customer sees it."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Type hints are labels",
+    "src": "def bill(prices: list[int]) -> int:\n    return sum(prices)\n\nbill(\"20\")   # mypy warns you here",
+    "hl": [
+     [
+      1
+     ],
+     [
+      1
+     ],
+     [
+      4
+     ]
+    ],
+    "say": [
+     {
+      "c": "A type hint says what goes in, here a list of whole numbers."
+     },
+     {
+      "c": "The arrow says what comes out, one whole number.",
+      "v": "The arrow at the end says what comes out, one whole number."
+     },
+     {
+      "c": "Python ignores hints, but a checker like mypy finds the wrong call for you.",
+      "v": "Python ignores hints, but a checker like my pie finds the wrong call for you."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "A test checks the answer",
+    "src": "def test_ten_percent_off():\n    total = 200\n    result = with_discount(total, 10)\n    assert result == 180",
+    "hl": [
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ],
+    "say": [
+     {
+      "c": "A test is a small function whose name starts with test."
+     },
+     {
+      "c": "First, set things up: a bill of two hundred rupees.",
+      "v": "First, set things up. Here we have a bill of two hundred rupees."
+     },
+     {
+      "c": "Then do one thing: ask for ten percent off.",
+      "v": "Then do one thing. Here, we take ten percent off the bill."
+     },
+     {
+      "c": "Last, assert the answer, so pytest can tell you if it is wrong.",
+      "v": "Last, assert the answer, so pie test can tell you if it is wrong."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Bugs hide at the edges",
+    "items": [
+     "Nothing: zero, or an empty list",
+     "The limit: exactly 100 percent",
+     "Past the limit: 101 percent"
+    ],
+    "say": [
+     {
+      "c": "One normal number is not enough, so also try zero and an empty list."
+     },
+     {
+      "c": "Try the exact limit, like one hundred percent off."
+     },
+     {
+      "c": "Then go one step past the limit, and check that the code refuses it."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "Three helpers in pytest",
+    "boxes": [
+     {
+      "name": "parametrize",
+      "value": "many cases"
+     },
+     {
+      "name": "fixture",
+      "value": "fresh data"
+     },
+     {
+      "name": "mock",
+      "value": "a stand-in"
+     }
+    ],
+    "say": [
+     {
+      "c": "Parametrize runs one test with a whole table of cases."
+     },
+     {
+      "c": "A fixture prepares fresh data for every test that asks for it."
+     },
+     {
+      "c": "A mock stands in for real things, so no real message is sent."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "Before you share code",
+    "nodes": [
+     {
+      "t": "ruff",
+      "s": "tidy, find mistakes"
+     },
+     {
+      "t": "mypy",
+      "s": "types fit"
+     },
+     {
+      "t": "pytest",
+      "s": "answers are right"
+     },
+     {
+      "t": "Review",
+      "s": "a person reads it"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "Ruff tidies the layout and points at likely mistakes."
+     },
+     {
+      "c": "Then mypy checks that the types fit together.",
+      "v": "Then my pie checks that the types fit together."
+     },
+     {
+      "c": "Then pytest runs every test you have.",
+      "v": "Then pie test runs every test you have."
+     },
+     {
+      "c": "Last, a teammate reads your change, and small changes get better reviews."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "A review comment",
+    "left": {
+     "h": "Not helpful",
+     "items": [
+      "This is wrong.",
+      "Why did you do this?"
+     ]
+    },
+    "right": {
+     "h": "Helpful",
+     "items": [
+      "An empty list crashes here",
+      "Could we return 0?"
+     ]
+    },
+    "say": [
+     {
+      "c": "In a review, do not attack the person."
+     },
+     {
+      "c": "Say what goes wrong, when it happens, and one way to fix it."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Hints are labels, a checker reads them",
+     "Test the normal case and the edges",
+     "One function, one job"
+    ],
+    "say": [
+     {
+      "c": "Type hints are labels, and a type checker reads them for you."
+     },
+     {
+      "c": "Test the normal case first, and then test the edges."
+     },
+     {
+      "c": "Keep each function to one job, and your code stays easy to change."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "pytest: Get started",
+   "u": "https://docs.pytest.org/en/stable/getting-started.html"
+  },
+  {
+   "t": "Python docs: typing",
+   "u": "https://docs.python.org/3/library/typing.html"
+  },
+  {
+   "t": "Ruff tutorial",
+   "u": "https://docs.astral.sh/ruff/tutorial/"
+  },
+  {
+   "t": "mypy: Getting started",
+   "u": "https://mypy.readthedocs.io/en/stable/getting_started.html"
+  }
+ ]
+}

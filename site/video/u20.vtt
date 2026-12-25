@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:07.560
+Meera's helper can chat, but it cannot fill in an order or check the stock.
+
+00:00:07.880 --> 00:00:14.082
+Today you will give it clear instructions, a form, and tools.
+
+00:00:15.352 --> 00:00:30.006
+A model knows only what you write, so a vague prompt makes it guess. A new helper would guess too.
+
+00:00:30.326 --> 00:00:34.818
+Say the task, the reason, the rules, and the form you want.
+
+00:00:36.088 --> 00:00:40.926
+Free text is like a blank sheet, and your code cannot read it easily.
+
+00:00:41.246 --> 00:00:45.469
+A schema is like a printed form, with one box for each value.
+
+00:00:46.739 --> 00:00:51.362
+A Pydantic class describes the boxes, here an item and a quantity.
+
+00:00:51.682 --> 00:00:54.036
+You pass that class with your prompt.
+
+00:00:54.356 --> 00:00:58.141
+You get back a filled object, so your code can use the quantity at once.
+
+00:00:59.411 --> 00:01:04.968
+Never trust the answer blindly. First check that the model finished it.
+
+00:01:05.288 --> 00:01:07.665
+Then check that the shape is right.
+
+00:01:07.985 --> 00:01:11.564
+Then check the sense, because five hundred samosas is probably a mistake.
+
+00:01:12.834 --> 00:01:17.009
+With tools, the model can ask for one of your functions.
+
+00:01:17.329 --> 00:01:20.502
+The model never runs it. Your code does.
+
+00:01:20.822 --> 00:01:25.852
+You send back the result, and repeat until it can answer.
+
+00:01:27.122 --> 00:01:29.873
+stop_reason tells you that the model wants a tool.
+
+00:01:30.193 --> 00:01:34.718
+Run the function, send the result back, and call the model again.
+
+00:01:35.988 --> 00:01:40.233
+A customer's text can hide an order for your model. This is prompt injection.
+
+00:01:40.553 --> 00:01:48.546
+Treat outside text as data, and give the model only the tools it needs. Let a person approve anything risky, such as a refund.
+
+00:01:49.816 --> 00:01:54.696
+Write clear prompts, with rules and a few examples.
+
+00:01:55.016 --> 00:01:57.915
+Ask for data with a schema, and still check it.
+
+00:01:58.235 --> 00:02:02.955
+The model may ask for a tool, but your code decides.

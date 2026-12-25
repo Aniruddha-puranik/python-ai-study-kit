@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:05.560
+Meera can guess a busy day by looking at the morning sky.
+
+00:00:05.880 --> 00:00:11.800
+Today you will teach a computer to make the same kind of guess.
+
+00:00:13.070 --> 00:00:16.060
+In a normal program, you write every rule yourself.
+
+00:00:16.380 --> 00:00:22.160
+In machine learning, you show many past examples, and the computer finds the pattern.
+
+00:00:23.430 --> 00:00:26.383
+Each row is one past day at the stall.
+
+00:00:26.703 --> 00:00:30.235
+Temperature and rain are features, the facts you use to guess.
+
+00:00:30.555 --> 00:00:34.298
+Busy or quiet is the label, the answer you want to learn.
+
+00:00:35.568 --> 00:00:39.814
+First split your rows, and hide about one in five for the test.
+
+00:00:40.134 --> 00:00:42.782
+The model learns only from the training rows.
+
+00:00:43.102 --> 00:00:46.581
+Then it guesses on the hidden rows, like a student in an exam.
+
+00:00:46.901 --> 00:00:50.784
+Compare the guesses with the truth, and you have an honest score.
+
+00:00:52.054 --> 00:00:55.859
+This model looks at the three most similar days and lets them vote.
+
+00:00:56.179 --> 00:00:59.397
+fit means learn from the training rows.
+
+00:00:59.717 --> 00:01:03.871
+predict means make a guess for new rows.
+
+00:01:05.141 --> 00:01:09.111
+Accuracy counts all right answers, but it can hide a problem.
+
+00:01:09.431 --> 00:01:13.752
+Precision asks how often a yes from the model is true.
+
+00:01:14.072 --> 00:01:17.455
+Recall asks how many of the real cases the model caught.
+
+00:01:18.725 --> 00:01:21.384
+A model that is too simple misses the pattern.
+
+00:01:21.704 --> 00:01:27.984
+A model that remembers every row looks perfect, then fails on new days. That is overfitting.
+
+00:01:29.254 --> 00:01:34.527
+A neural network is many tiny calculators joined together, and each link has a weight.
+
+00:01:34.847 --> 00:01:38.700
+It guesses, then measures how wrong the guess was.
+
+00:01:39.020 --> 00:01:42.629
+It moves each weight a little, and repeats this many times.
+
+00:01:43.899 --> 00:01:47.349
+Features go in, and a guessed label comes out.
+
+00:01:47.669 --> 00:01:53.858
+Always test on rows that the model has never seen.
+
+00:01:54.178 --> 00:02:00.547
+If training looks great and testing looks poor, the model is only memorising.

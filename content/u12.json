@@ -1,0 +1,1064 @@
+{
+ "n": 12,
+ "id": "sql",
+ "stage": 3,
+ "title": "SQL and databases",
+ "minutes": 110,
+ "idea": "A database keeps data in linked tables, and SQL lets you ask questions and make safe changes from Python.",
+ "hook": "Chai Corner saves orders in a CSV file. On Saturday two branches saved at the same moment, and 40 orders vanished. Meera also asks: who are my top customers this month? Answering that takes a page of loops. A database fixes both problems.",
+ "outcomes": [
+  "Design two tables linked by keys",
+  "Answer real questions with SELECT, WHERE, GROUP BY and JOIN",
+  "Run SQL from Python without the risk of SQL injection",
+  "Use transactions and indexes for the right reasons"
+ ],
+ "jobskill": "Almost every backend and data job uses SQL each day, and nearly all of them test it in the interview.",
+ "topics": [
+  {
+   "h": "Tables, rows and keys",
+   "plain": "A CSV file is fine for one person. When many people read and write at once, you need a **database**. A database keeps data safe, finds it fast and refuses bad data.\n\nData lives in **tables**. A table has columns, and each row is one thing. **SQL** is the language you use to talk to it.\n\nEach row needs a **primary key**: an id that is never repeated. A **foreign key** is a column that holds the id of a row in another table. So an order does not store the customer's whole details. It stores `customer_id`, and the details stay in one place.",
+   "like": "A school register. Every student has one roll number, the primary key. The library card writes only that roll number, not the student's whole life story.",
+   "code": [
+    {
+     "title": "shop.py: your practice database",
+     "src": "import sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.executescript(\"\"\"\nCREATE TABLE customers (\n    id INTEGER PRIMARY KEY,\n    name TEXT NOT NULL\n);\nCREATE TABLE orders (\n    id INTEGER PRIMARY KEY,\n    customer_id INTEGER REFERENCES customers(id),\n    item TEXT NOT NULL,\n    amount INTEGER NOT NULL\n);\nINSERT INTO customers VALUES (1,'Asha'),(2,'Ravi'),(3,'Kabir');\nINSERT INTO orders VALUES\n    (1, 1, 'chai', 20), (2, 2, 'coffee', 25),\n    (3, 1, 'samosa', 30), (4, 1, 'chai', 10);\n\"\"\")\n\nquery = \"\"\"SELECT * FROM orders\"\"\"\nfor row in con.execute(query):\n    print(row)",
+     "out": "(1, 1, 'chai', 20)\n(2, 2, 'coffee', 25)\n(3, 1, 'samosa', 30)\n(4, 1, 'chai', 10)",
+     "run": true,
+     "say": "Save this as `shop.py`. Python comes with SQLite, a small database, so there is nothing to install. To try each SQL sample below, paste it between the triple quotes in `query`.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Two linked tables",
+    "caption": "customer_id in orders points to id in customers.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "customers",
+      "k": "start",
+      "s": "one row per person"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "id = 1",
+      "k": "store",
+      "s": "primary key"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "customer_id = 1",
+      "k": "store",
+      "s": "foreign key"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "orders",
+      "k": "out",
+      "s": "many rows per person"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "same number"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     }
+    ]
+   },
+   "points": [
+    "`:memory:` keeps the database in memory, so it is gone when the program ends. Use `\"shop.db\"` to keep it in a file.",
+    "SQLite checks foreign keys only after you run `PRAGMA foreign_keys = ON`. PostgreSQL always checks them."
+   ]
+  },
+  {
+   "h": "Ask with SELECT and WHERE",
+   "plain": "`SELECT` asks the database a question. You say what you want, and the database works out how to get it. You do not write a loop.\n\n`SELECT` names the columns. `FROM` names the table. `WHERE` keeps only the rows that match. `ORDER BY` sorts, and `DESC` means biggest first. `LIMIT` stops after a few rows.\n\nThree more words change data: `INSERT` adds rows, `UPDATE` changes them and `DELETE` removes them.\n\nText goes in single quotes. An empty cell is called `NULL`. Test for it with `IS NULL`, because `= NULL` never matches.",
+   "like": "You tell a waiter: two dosas, no onion, hot ones first. You do not walk into the kitchen and explain how to cook.",
+   "code": [
+    {
+     "title": "Orders of 20 or more, biggest first",
+     "src": "SELECT item, amount\nFROM orders\nWHERE amount >= 20\nORDER BY amount DESC\nLIMIT 2;",
+     "run": false,
+     "say": "Four rows are in the table. `WHERE` keeps three, `ORDER BY` sorts them and `LIMIT` gives the top two.",
+     "lang": "sql",
+     "out": "('samosa', 30)\n('coffee', 25)"
+    },
+    {
+     "title": "Add, change, remove, look",
+     "src": "INSERT INTO orders (customer_id, item, amount)\nVALUES (3, 'vada', 15);\n\nUPDATE orders SET amount = 28 WHERE id = 2;\n\nDELETE FROM orders WHERE id = 4;\n\nSELECT id, item, amount FROM orders;",
+     "run": false,
+     "say": "We leave out the id in `INSERT`, and SQLite gives the next number, 5. In `shop.py`, run each of these with its own `con.execute(...)`.",
+     "lang": "sql",
+     "out": "(1, 'chai', 20)\n(2, 'coffee', 28)\n(3, 'samosa', 30)\n(5, 'vada', 15)"
+    }
+   ],
+   "trap": {
+    "bad": "UPDATE orders SET amount = 28;",
+    "good": "UPDATE orders SET amount = 28\nWHERE id = 2;",
+    "why": "Without `WHERE`, every row changes. The same goes for `DELETE`. Run a `SELECT` with the same `WHERE` first, to see what you will touch."
+   }
+  },
+  {
+   "h": "Totals with GROUP BY",
+   "plain": "Often you want a summary, not the rows. `COUNT(*)` counts rows, `SUM` adds, `AVG` gives the average, and `MIN` and `MAX` find the ends. These are **aggregate functions**.\n\n`GROUP BY item` puts rows with the same item in one pile. You then get one result row for each pile.\n\n`WHERE` removes rows before the piles are made. `HAVING` removes whole piles afterwards. So a rule about a total belongs in `HAVING`.\n\nEach column in `SELECT` should be in `GROUP BY` or inside an aggregate function.",
+   "like": "At closing time Meera sorts the bills into piles, one pile per item. Then she adds up each pile and writes one number on top.",
+   "code": [
+    {
+     "title": "Sales for each item",
+     "src": "SELECT item, COUNT(*) AS times, SUM(amount) AS money\nFROM orders\nGROUP BY item\nORDER BY money DESC, item;",
+     "run": false,
+     "say": "The two chai rows became one row: 2 orders, 30 rupees. `AS` gives a column a name that you can use in `ORDER BY`.",
+     "lang": "sql",
+     "out": "('chai', 2, 30)\n('samosa', 1, 30)\n('coffee', 1, 25)"
+    },
+    {
+     "title": "Only items ordered more than once",
+     "src": "SELECT item, COUNT(*) AS times\nFROM orders\nGROUP BY item\nHAVING COUNT(*) > 1;",
+     "run": false,
+     "say": "`HAVING` looks at the finished piles and keeps those with more than one row.",
+     "lang": "sql",
+     "out": "('chai', 2)"
+    }
+   ],
+   "diagram": {
+    "title": "The order SQL works in",
+    "caption": "SELECT is written first, but it runs near the end.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "FROM and JOIN",
+      "k": "start",
+      "s": "get the rows"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "WHERE",
+      "k": "decision",
+      "s": "drop some rows"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "GROUP BY",
+      "k": "step",
+      "s": "make piles"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "HAVING",
+      "k": "decision",
+      "s": "drop some piles"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "SELECT",
+      "k": "step",
+      "s": "pick the columns"
+     },
+     {
+      "id": "f",
+      "c": 0,
+      "r": 5,
+      "t": "ORDER BY, LIMIT",
+      "k": "out",
+      "s": "sort, then cut"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "f"
+     }
+    ]
+   },
+   "trap": {
+    "bad": "WHERE COUNT(*) > 1",
+    "good": "HAVING COUNT(*) > 1",
+    "why": "`WHERE` runs before the piles exist, so it cannot count them. You get an error."
+   }
+  },
+  {
+   "h": "JOIN: put tables together",
+   "plain": "The order row knows only `customer_id`. The name is in the other table. A **JOIN** puts matching rows side by side, so you can read both.\n\nAfter `ON` you say which columns must match. Usually that is the foreign key in one table and the primary key in the other.\n\nA plain `JOIN` (also called `INNER JOIN`) keeps only rows that have a match. A `LEFT JOIN` keeps every row from the first table. If there is no match, the other side is filled with `NULL`, which is `None` in Python. Use it to find what is missing, such as customers who never ordered.",
+   "like": "One paper has seat numbers and names. The other has seat numbers and lunches. You match the seat numbers to see who eats what.",
+   "code": [
+    {
+     "title": "Who ordered what?",
+     "src": "SELECT customers.name, orders.item, orders.amount\nFROM orders\nJOIN customers ON customers.id = orders.customer_id\nORDER BY orders.id;",
+     "run": false,
+     "say": "Kabir is not in the result, because he has no orders.",
+     "lang": "sql",
+     "out": "('Asha', 'chai', 20)\n('Ravi', 'coffee', 25)\n('Asha', 'samosa', 30)\n('Asha', 'chai', 10)"
+    },
+    {
+     "title": "Every customer, even with no orders",
+     "src": "SELECT c.name,\n       COUNT(o.id) AS orders,\n       SUM(o.amount) AS money\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.id\nGROUP BY c.id, c.name\nORDER BY c.name;",
+     "run": false,
+     "say": "`c` and `o` are short names for the tables. `COUNT(o.id)` skips `NULL`, so Kabir gets 0. But his `SUM` is `None`.",
+     "lang": "sql",
+     "out": "('Asha', 3, 60)\n('Kabir', 0, None)\n('Ravi', 1, 25)"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Join",
+     "Keeps",
+     "Kabir?"
+    ],
+    "rows": [
+     [
+      "JOIN",
+      "only matching rows",
+      "missing"
+     ],
+     [
+      "LEFT JOIN",
+      "all rows on the left",
+      "there, with NULL"
+     ]
+    ]
+   },
+   "points": [
+    "`COALESCE(value, 0)` gives 0 when the value is `NULL`. You can put `SUM(...)` inside it.",
+    "In SQLite, if you forget the `ON`, every row pairs with every other row. Three customers and four orders give 12 rows."
+   ]
+  },
+  {
+   "h": "SQL from Python, safely",
+   "plain": "Python talks to SQLite with the `sqlite3` module. You make a connection, run SQL with `execute`, and read rows with `fetchall()` or a loop. `fetchone()` gives one row, or `None`.\n\nNever build SQL by joining strings or with an f-string. If a user types a piece of SQL in the name box, your database will run it. This attack is called **SQL injection**. It has leaked millions of records.\n\nThe fix is easy. Write `?` where the value goes, and pass the values separately in a tuple. Then the database treats the value as plain data and never as a command.",
+   "like": "You ask a helper to read out a name from a form. If someone wrote \"open the cash box\" there, a good helper reads it aloud. He does not obey it.",
+   "code": [
+    {
+     "title": "The attack, and the fix",
+     "src": "import sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE bills (name TEXT, amount INTEGER)\")\ncon.executemany(\n    \"INSERT INTO bills VALUES (?, ?)\",\n    [(\"Asha\", 45), (\"Ravi\", 20)],\n)\n\ntyped = \"x' OR '1'='1\"          # a nasty customer name\n\n# WRONG: the typed text becomes part of the SQL\nbad = f\"SELECT * FROM bills WHERE name = '{typed}'\"\nprint(\"unsafe:\", con.execute(bad).fetchall())\n\n# RIGHT: the typed text stays a value\ngood = \"SELECT * FROM bills WHERE name = ?\"\nprint(\"safe:\", con.execute(good, (typed,)).fetchall())\nprint(con.execute(good, (\"Asha\",)).fetchone())\ncon.close()",
+     "out": "unsafe: [('Asha', 45), ('Ravi', 20)]\nsafe: []\n('Asha', 45)",
+     "run": true,
+     "say": "The unsafe query shows everybody's bills, because `'1'='1'` is always true. The safe one looks for a person with that odd name and finds nobody.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Two paths for the same text",
+    "caption": "With ? the text can never turn into a command.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 1,
+      "r": 0,
+      "t": "User types text",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "f-string",
+      "k": "decision",
+      "s": "glued into the SQL"
+     },
+     {
+      "id": "c",
+      "c": 2,
+      "r": 1,
+      "t": "? placeholder",
+      "k": "decision",
+      "s": "sent separately"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Runs as SQL",
+      "k": "note",
+      "s": "data leaks"
+     },
+     {
+      "id": "e",
+      "c": 2,
+      "r": 2,
+      "t": "Just a value",
+      "k": "out",
+      "s": "safe"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "a",
+      "t": "c"
+     },
+     {
+      "f": "b",
+      "t": "d"
+     },
+     {
+      "f": "c",
+      "t": "e"
+     }
+    ]
+   },
+   "trap": {
+    "bad": "con.execute(good, (\"Asha\"))",
+    "good": "con.execute(good, (\"Asha\",))",
+    "why": "One value in a tuple needs a comma. Without it Python passes a string, and SQLite complains that it got 4 values."
+   }
+  },
+  {
+   "h": "Indexes: find rows fast",
+   "plain": "Without help, the database reads the whole table to find a few rows. This is a **full scan**. It is fine for 100 rows and slow for 10 million.\n\nAn **index** is a sorted list of one column, with a note of where each row is. Because it is sorted, the database can jump to the right place. It is the binary search idea from Unit 11.\n\nIndexes are not free. They take space, and every insert must update them too. So add one for columns you often use in `WHERE`, `JOIN` or `ORDER BY`. A primary key already has fast lookup.",
+   "like": "The index at the back of a textbook. You look up a word, see page 212 and go there. You do not read all the pages.",
+   "code": [
+    {
+     "title": "Ask the database how it will search",
+     "src": "import sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE orders (id INTEGER, customer_id INTEGER)\")\n\nquestion = \"SELECT * FROM orders WHERE customer_id = 7\"\n\ndef show_plan():\n    for row in con.execute(\"EXPLAIN QUERY PLAN \" + question):\n        print(row[3])\n\nshow_plan()\ncon.execute(\"CREATE INDEX by_customer ON orders (customer_id)\")\nshow_plan()\ncon.close()",
+     "out": "SCAN orders\nSEARCH orders USING INDEX by_customer (customer_id=?)",
+     "run": true,
+     "say": "`SCAN` means it reads every row. `SEARCH ... USING INDEX` means it jumps. `EXPLAIN QUERY PLAN` shows the plan without running the query, and `row[3]` is the readable part. In PostgreSQL the word is `EXPLAIN`.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "Measure first. Add an index when a real query is slow.",
+    "In `LIKE '%sha'` the `%` means any text. An index on `name` cannot help there, because the start of the word is unknown."
+   ]
+  },
+  {
+   "h": "Transactions: all or nothing",
+   "plain": "Some jobs need two changes that belong together. Take 5 litres of milk from one branch, and add 5 to another. If the program crashes between them, milk is lost or invented.\n\nA **transaction** groups the changes. **Commit** saves them all. **Rollback** cancels them all. Nobody ever sees a half-done job.\n\nIn `sqlite3`, write `with con:`. If the block ends well, it commits. If an error happens, it rolls back, and the error moves on. If you never commit, your changes are lost when the program ends.",
+   "like": "Buying at a counter. You give the money and get the packet. If the packet is not there, you take your money back. There is no state in between.",
+   "code": [
+    {
+     "title": "A failed move changes nothing",
+     "src": "import sqlite3\n\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"\"\"CREATE TABLE branch (\n    name TEXT PRIMARY KEY,\n    milk INTEGER CHECK (milk >= 0))\"\"\")\nwith con:\n    con.execute(\"INSERT INTO branch VALUES ('East',3), ('West',9)\")\n\ndef move_milk(litres, source, target):\n    change = \"UPDATE branch SET milk = milk + ? WHERE name = ?\"\n    with con:\n        con.execute(change, (litres, target))\n        con.execute(change, (-litres, source))\n\ntry:\n    move_milk(5, \"East\", \"West\")   # East has only 3\nexcept sqlite3.IntegrityError as error:\n    print(\"cancelled:\", error)\nprint(con.execute(\"SELECT * FROM branch\").fetchall())\nmove_milk(4, \"West\", \"East\")\nprint(con.execute(\"SELECT * FROM branch\").fetchall())",
+     "out": "cancelled: CHECK constraint failed: milk >= 0\n[('East', 3), ('West', 9)]\n[('East', 7), ('West', 5)]",
+     "run": true,
+     "say": "West got 5 litres first, then East failed the `CHECK` rule. The rollback took the 5 litres back, so the numbers are 3 and 9 again.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Commit or rollback",
+    "caption": "There are only two endings, both clean.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Start",
+      "k": "start",
+      "s": "with con:"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Change 1",
+      "k": "step",
+      "s": "add to West"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Change 2",
+      "k": "step",
+      "s": "take from East"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Any error?",
+      "k": "decision"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Commit",
+      "k": "out",
+      "s": "keep both"
+     },
+     {
+      "id": "f",
+      "c": 1,
+      "r": 4,
+      "t": "Rollback",
+      "k": "note",
+      "s": "undo both"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "no"
+     },
+     {
+      "f": "d",
+      "t": "f",
+      "l": "yes"
+     }
+    ]
+   },
+   "points": [
+    "`with con:` does not close the connection. Call `con.close()` when you are done.",
+    "An `UPDATE` can check first: `... WHERE name = ? AND milk >= ?`. Then `rowcount` on the result says how many rows changed. 0 means the check failed.",
+    "The four promises are called **ACID**: all or nothing, rules kept, no mixing between users, and saved for good."
+   ]
+  },
+  {
+   "h": "PostgreSQL and SQLAlchemy",
+   "plain": "SQLite is one file on one computer. It is great for learning, tests and small apps. A web app with many users usually has a database server, and **PostgreSQL** is a popular free one. The SQL you learned works there with small changes.\n\nMany Python teams also use **SQLAlchemy**. It is an **ORM**: it links a class to a table and an object to a row. You write Python, and it writes safe SQL for you.\n\nLearn SQL first. An ORM can hide slow queries, and then you must read the SQL it made. You will meet databases again in the FastAPI unit.",
+   "like": "SQLite is a notebook in your bag. PostgreSQL is a records office with staff at many counters. SQLAlchemy is a translator who speaks to both.",
+   "code": [
+    {
+     "title": "A table as a class (needs: uv add sqlalchemy)",
+     "src": "from sqlalchemy import create_engine, select\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, Session\nfrom sqlalchemy.orm import mapped_column\n\nclass Base(DeclarativeBase):\n    pass\n\nclass Order(Base):\n    __tablename__ = \"orders\"\n    id: Mapped[int] = mapped_column(primary_key=True)\n    item: Mapped[str]\n    amount: Mapped[int]\n\nengine = create_engine(\"sqlite://\")   # in memory\nBase.metadata.create_all(engine)\n\nwith Session(engine) as session:\n    session.add(Order(item=\"chai\", amount=20))\n    session.add(Order(item=\"toffee\", amount=5))\n    session.commit()\n    query = select(Order).where(Order.amount > 10)\n    for order in session.scalars(query):\n        print(order.item, order.amount)",
+     "run": false,
+     "say": "`Mapped[int]` says this column holds whole numbers. `select(...).where(...)` builds the SQL and passes values safely. To move to PostgreSQL, change the text in `create_engine` and add a driver such as `psycopg`.",
+     "lang": "python",
+     "out": "chai 20"
+    }
+   ],
+   "table": {
+    "cols": [
+     "",
+     "SQLite",
+     "PostgreSQL"
+    ],
+    "rows": [
+     [
+      "Lives in",
+      "one file",
+      "a server"
+     ],
+     [
+      "Many writers",
+      "one at a time",
+      "many at once"
+     ],
+     [
+      "Placeholder",
+      "?",
+      "%s (psycopg)"
+     ],
+     [
+      "Good for",
+      "learning, small apps",
+      "web apps, teams"
+     ]
+    ]
+   },
+   "points": [
+    "When tables change over time, teams use **migrations**: small saved steps, often made with Alembic.",
+    "Keep the database password in `.env`, as you learned in Unit 7."
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "title": "SQL on one page",
+   "blocks": [
+    {
+     "t": "li",
+     "x": [
+      "table = rows + columns",
+      "==primary key== = unique id of a row",
+      "==foreign key== = id of a row elsewhere"
+     ]
+    },
+    {
+     "t": "code",
+     "x": "SELECT item, SUM(amount) AS money\nFROM orders\nWHERE amount > 5\nGROUP BY item\nHAVING SUM(amount) > 20\nORDER BY money DESC\nLIMIT 3;"
+    },
+    {
+     "t": "box",
+     "x": "WHERE drops rows. HAVING drops piles."
+    },
+    {
+     "t": "h",
+     "x": "Joins"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "join",
+      "keeps"
+     ],
+     "rows": [
+      [
+       "JOIN",
+       "only matches"
+      ],
+      [
+       "LEFT JOIN",
+       "all of left + NULL"
+      ]
+     ]
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 2,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "customers.id",
+        "k": "store"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "orders.customer_id",
+        "k": "store"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b",
+        "l": "match"
+       }
+      ]
+     }
+    },
+    {
+     "t": "li",
+     "x": [
+      "empty = NULL -> use __IS NULL__",
+      "COUNT(o.id) skips NULL",
+      "COALESCE(x, 0) -> 0 if NULL"
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "Run order: Friends Will Go Home Soon, OK? (FROM WHERE GROUP HAVING SELECT ORDER)"
+    }
+   ]
+  },
+  {
+   "title": "SQL in Python: safe + fast",
+   "blocks": [
+    {
+     "t": "code",
+     "x": "con.execute(\n  \"SELECT * FROM bills WHERE name = ?\",\n  (name,))"
+    },
+    {
+     "t": "p",
+     "x": "==never f-string user text into SQL== -> injection"
+    },
+    {
+     "t": "p",
+     "x": "one value -> (name,) don't forget the __comma__"
+    },
+    {
+     "t": "h",
+     "x": "Transaction = all or nothing"
+    },
+    {
+     "t": "code",
+     "x": "with con:   # commit or rollback\n    con.execute(change_1)\n    con.execute(change_2)"
+    },
+    {
+     "t": "h",
+     "x": "Index = back of a textbook"
+    },
+    {
+     "t": "li",
+     "x": [
+      "reads faster, writes a bit slower",
+      "use on WHERE / JOIN / ORDER BY columns",
+      "SCAN = reads all, SEARCH = jumps"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Bigger tools"
+    },
+    {
+     "t": "p",
+     "x": "SQLite = 1 file. Postgres = server"
+    },
+    {
+     "t": "p",
+     "x": "ORM: class <-> table, object <-> row"
+    },
+    {
+     "t": "trick",
+     "x": "UPDATE / DELETE: SELECT with the same WHERE first!"
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "One customer's orders",
+   "level": "easy",
+   "task": "The database has a table `orders` with the columns `customer`, `item` and `amount`. Write `orders_for(con, customer)`. Return a list of `(item, amount)` for that customer, biggest amount first. Some names have a quote in them, such as D'Souza, so pass the name safely.",
+   "starter": "import sqlite3\n\ndef orders_for(con, customer):\n    # TODO: finish the SQL and pass the name safely\n    query = \"SELECT item, amount FROM orders\"\n    return con.execute(query).fetchall()",
+   "hint": "Three things are missing: a filter, a sort order, and a safe way to hand over the name. The filter comes before the sort.",
+   "solution": "import sqlite3\n\ndef orders_for(con, customer):\n    query = \"\"\"\n        SELECT item, amount FROM orders\n        WHERE customer = ?\n        ORDER BY amount DESC\n    \"\"\"\n    return con.execute(query, (customer,)).fetchall()",
+   "tests": "con = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE orders (customer TEXT, item TEXT, amount INTEGER)\")\ncon.executemany(\"INSERT INTO orders VALUES (?, ?, ?)\", [(\"Asha\", \"chai\", 10), (\"D'Souza\", \"coffee\", 25), (\"Asha\", \"samosa\", 30), (\"Asha\", \"vada\", 15)])\nassert orders_for(con, \"Asha\") == [(\"samosa\", 30), (\"vada\", 15), (\"chai\", 10)], \"Asha has 3 orders, biggest amount first\"\nassert orders_for(con, \"D'Souza\") == [(\"coffee\", 25)], \"A name with a quote must work. Use ? and pass the value separately\"\nassert orders_for(con, \"x' OR '1'='1\") == [], \"This text is an attack. It must match nobody\"\nassert orders_for(con, \"Nobody\") == [], \"An unknown customer has no orders\"",
+   "packages": [
+    "sqlite3"
+   ]
+  },
+  {
+   "title": "What did each customer spend?",
+   "level": "medium",
+   "task": "There are two tables: `customers` with `id` and `name`, and `orders` with `id`, `customer_id` and `amount`. Write `spend_report(con)`. Return a list of `(name, total)` for every customer, biggest total first. If two totals are equal, sort those by name. A customer with no orders must be there with the total 0. Do it with one SQL query.",
+   "starter": "import sqlite3\n\ndef spend_report(con):\n    # TODO: join, group, add up, sort\n    query = \"SELECT name, 0 FROM customers\"\n    return con.execute(query).fetchall()",
+   "hint": "Which kind of join keeps people who have no match? Their sum comes out as NULL, so look again at the points in the JOIN topic.",
+   "solution": "import sqlite3\n\ndef spend_report(con):\n    query = \"\"\"\n        SELECT c.name, COALESCE(SUM(o.amount), 0) AS total\n        FROM customers AS c\n        LEFT JOIN orders AS o ON o.customer_id = c.id\n        GROUP BY c.id, c.name\n        ORDER BY total DESC, c.name\n    \"\"\"\n    return con.execute(query).fetchall()",
+   "tests": "con = sqlite3.connect(\":memory:\")\ncon.executescript(\"\"\"\nCREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT);\nCREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, amount INTEGER);\nINSERT INTO customers VALUES (1, 'Ravi'), (2, 'Asha'), (3, 'Zoya'), (4, 'Kabir'), (5, 'Asha');\nINSERT INTO orders (customer_id, amount) VALUES (1, 20), (2, 45), (1, 10), (5, 5);\n\"\"\")\nreport = spend_report(con)\nnames = [row[0] for row in report]\nassert \"Kabir\" in names and \"Zoya\" in names, \"Customers with no orders must be in the report too\"\nassert (\"Kabir\", 0) in report, \"A customer with no orders should show 0, not None\"\nassert len(report) == 5, \"Two different customers are called Asha. Group by the id, not only by the name\"\nassert report == [(\"Asha\", 45), (\"Ravi\", 30), (\"Asha\", 5), (\"Kabir\", 0), (\"Zoya\", 0)], \"Sort by total, biggest first, then by name\"",
+   "packages": [
+    "sqlite3"
+   ]
+  },
+  {
+   "title": "Place an order, all or nothing",
+   "level": "stretch",
+   "task": "Tables: `stock` with `item` and `qty`, and `orders` with `item` and `qty`. Write `place_order(con, item, qty)`. It takes `qty` away from the stock and adds a row to `orders`, in one transaction. If the item does not exist or there is not enough stock, raise `ValueError` and change nothing. The `orders` table refuses more than 10 of one item. That database error may reach the caller, but then the stock must stay as it was.",
+   "starter": "import sqlite3\n\ndef place_order(con, item, qty):\n    # TODO: check the stock, then make both changes in one transaction\n    con.execute(\"INSERT INTO orders VALUES (?, ?)\", (item, qty))",
+   "hint": "You can read the stock first, or let the `UPDATE` do the check. In both cases ask: what do I see for an unknown item? Then decide which lines must succeed or fail together.",
+   "solution": "import sqlite3\n\ndef place_order(con, item, qty):\n    with con:\n        done = con.execute(\n            \"UPDATE stock SET qty = qty - ? WHERE item = ? AND qty >= ?\",\n            (qty, item, qty),\n        )\n        if done.rowcount == 0:\n            raise ValueError(f\"not enough {item}\")\n        con.execute(\"INSERT INTO orders VALUES (?, ?)\", (item, qty))",
+   "tests": "con = sqlite3.connect(\":memory:\")\ncon.executescript(\"\"\"\nCREATE TABLE stock (item TEXT PRIMARY KEY, qty INTEGER);\nCREATE TABLE orders (item TEXT, qty INTEGER CHECK (qty <= 10));\nINSERT INTO stock VALUES ('samosa', 20), ('vada', 2);\n\"\"\")\n\ndef left(item):\n    return con.execute(\"SELECT qty FROM stock WHERE item = ?\", (item,)).fetchone()[0]\n\ndef fails(item, qty, error):\n    try:\n        place_order(con, item, qty)\n    except error:\n        return True\n    return False\n\nplace_order(con, \"samosa\", 3)\nassert left(\"samosa\") == 17, \"20 samosas minus 3 should leave 17\"\nassert con.execute(\"SELECT * FROM orders\").fetchall() == [(\"samosa\", 3)], \"The order should be saved in orders\"\nassert not con.in_transaction, \"The work is not committed yet. Try with con:\"\nassert fails(\"vada\", 5, ValueError), \"Only 2 vadas are left, so 5 should raise ValueError\"\nassert fails(\"pizza\", 1, ValueError), \"An unknown item should raise ValueError\"\nassert left(\"vada\") == 2, \"A refused order must not change the stock\"\nassert fails(\"samosa\", 15, sqlite3.IntegrityError), \"The orders table refuses 15. Let that error reach the caller\"\nassert left(\"samosa\") == 17, \"The second step failed, so the first one must be undone too\"\nassert con.execute(\"SELECT COUNT(*) FROM orders\").fetchone()[0] == 1, \"Only the one good order should be saved\"",
+   "packages": [
+    "sqlite3"
+   ]
+  }
+ ],
+ "project": {
+  "title": "Chai Corner order book",
+  "brief": "Build a command line order book that keeps its data in a SQLite file. You can add customers and orders, and print a daily report.",
+  "steps": [
+   "Create `shop.db` with the tables `customers`, `items` and `orders`. Give each a primary key, and link them with foreign keys.",
+   "Turn on `PRAGMA foreign_keys = ON` each time you connect.",
+   "Write `add_customer`, `add_item` and `add_order`. Use `?` for every value.",
+   "Write a report with sales per item, the top 3 customers, and customers with no orders.",
+   "Put the change to stock and the new order in one transaction.",
+   "Add an index on `orders.customer_id`, and compare `EXPLAIN QUERY PLAN` before and after."
+  ],
+  "done": [
+   "The data is still there after you close and reopen the program.",
+   "An order for a customer id that does not exist is refused.",
+   "A name such as D'Souza works everywhere."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Which line of SQL chooses which rows you get?",
+   "o": [
+    "SELECT",
+    "WHERE",
+    "ORDER BY",
+    "FROM"
+   ],
+   "a": 1,
+   "why": "`WHERE` filters rows, while `SELECT` picks columns."
+  },
+  {
+   "q": "You want items whose total sales are over 1000. Where does that rule go?",
+   "o": [
+    "In WHERE",
+    "In LIMIT",
+    "In ORDER BY",
+    "In HAVING"
+   ],
+   "a": 3,
+   "why": "It is a rule about a pile's total, so it comes after `GROUP BY`."
+  },
+  {
+   "q": "Which join keeps customers who have no orders?",
+   "o": [
+    "customers LEFT JOIN orders",
+    "customers JOIN orders",
+    "orders JOIN customers",
+    "customers INNER JOIN orders"
+   ],
+   "a": 0,
+   "why": "A left join keeps every row of the first table and fills the gaps with NULL."
+  },
+  {
+   "q": "How do you put a user's text in a query safely?",
+   "o": [
+    "With an f-string",
+    "With + between strings",
+    "With ? and a tuple of values",
+    "By removing the spaces"
+   ],
+   "a": 2,
+   "why": "A placeholder sends the value apart from the SQL, so it can never run as a command."
+  },
+  {
+   "q": "Two updates are inside `with con:` and the second one fails. What is saved?",
+   "o": [
+    "Neither of them",
+    "Only the first",
+    "Only the second",
+    "Both of them"
+   ],
+   "a": 0,
+   "why": "The error causes a rollback, which undoes everything in the block."
+  },
+  {
+   "q": "What is the cost of adding an index?",
+   "o": [
+    "Reads become slower",
+    "The table can no longer change",
+    "Rows must be unique",
+    "More space and slower writes"
+   ],
+   "a": 3,
+   "why": "Each insert must also update the index."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is the difference between INNER JOIN and LEFT JOIN?",
+   "a": "An inner join returns only rows that match in both tables. A left join returns every row from the left table, and puts NULL on the right side when there is no match. I use a left join to find missing things, such as customers with no orders."
+  },
+  {
+   "q": "What is the difference between WHERE and HAVING?",
+   "a": "`WHERE` filters rows before grouping. `HAVING` filters groups after grouping, so it can use `COUNT` or `SUM`. If a rule can go in `WHERE`, I put it there, because then fewer rows need grouping."
+  },
+  {
+   "q": "What is SQL injection and how do you prevent it?",
+   "a": "It happens when user input is glued into a query and runs as SQL. An attacker could read or delete data. I prevent it with parameters: the query has placeholders and the values are sent separately. An ORM such as SQLAlchemy also does this by default."
+  },
+  {
+   "q": "A query has become slow. What do you do?",
+   "a": "I look at the query plan with `EXPLAIN`. If it scans a big table to find a few rows, I add an index on the column in the `WHERE` or `JOIN`. I also check that I fetch only the columns and rows I need. Then I measure again, because each index makes writes slower."
+  }
+ ],
+ "recall": [
+  "A primary key names one row, and a foreign key points to it.",
+  "`WHERE` drops rows, `HAVING` drops groups.",
+  "`LEFT JOIN` keeps rows that have no match.",
+  "Pass values with `?`, never with an f-string.",
+  "`with con:` commits if all is well and rolls back on an error.",
+  "An index makes reads faster and writes slower."
+ ],
+ "ai": {
+  "prompt": "Teach me SQL with a small tea shop database: customers(id, name) and orders(id, customer_id, item, amount). Ask me one question at a time in plain English, and I will write the SQL. Do not show the query. If mine is wrong, tell me which rows I would get and why, then let me try again. Go from WHERE to GROUP BY to JOIN, and make each question a little harder.",
+  "check": "Run every query on your own SQLite table with a few rows you know. AI often mixes up JOIN and LEFT JOIN, or forgets customers with no orders."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "SQL and databases",
+    "sub": "Keep data safe, find it fast",
+    "say": [
+     {
+      "c": "Chai Corner keeps its orders in a file, and two people just saved over each other."
+     },
+     {
+      "c": "It is time for a database, and the language for it is S Q L.",
+      "v": "It is time for a database, and the language for that is S Q L."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "One row in the orders table",
+    "boxes": [
+     {
+      "name": "id",
+      "value": "3"
+     },
+     {
+      "name": "customer_id",
+      "value": "1"
+     },
+     {
+      "name": "item",
+      "value": "samosa"
+     },
+     {
+      "name": "amount",
+      "value": "30"
+     }
+    ],
+    "say": [
+     {
+      "c": "Data lives in tables, and each row has an id that never repeats."
+     },
+     {
+      "c": "The customer id points to a row in the customers table, so details stay in one place."
+     },
+     {
+      "c": "Then come the facts about this order: a samosa, for thirty rupees."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Ask a question",
+    "src": "SELECT item, amount\nFROM orders\nWHERE amount >= 20\nORDER BY amount DESC;",
+    "hl": [
+     [
+      1,
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ],
+    "out": "samosa 30\ncoffee 25\nchai 20",
+    "say": [
+     {
+      "c": "Select names the columns you want, and from names the table."
+     },
+     {
+      "c": "Where keeps only the rows that match, here twenty rupees or more."
+     },
+     {
+      "c": "Order by sorts them, and you never had to write a loop."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Totals in piles",
+    "items": [
+     "GROUP BY makes one pile per item",
+     "SUM and COUNT work on each pile",
+     "WHERE drops rows, HAVING drops piles"
+    ],
+    "say": [
+     {
+      "c": "Group by sorts the rows into piles, one pile for each item."
+     },
+     {
+      "c": "Sum and count then give one number for each pile."
+     },
+     {
+      "c": "Where removes rows before the piles, and having removes whole piles after."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "Two kinds of join",
+    "left": {
+     "h": "JOIN",
+     "items": [
+      "only matching rows",
+      "no orders: left out"
+     ]
+    },
+    "right": {
+     "h": "LEFT JOIN",
+     "items": [
+      "everyone on the left",
+      "no orders: still there"
+     ]
+    },
+    "say": [
+     {
+      "c": "A join puts two tables side by side, and keeps only rows that match."
+     },
+     {
+      "c": "A left join keeps every customer, even one who never ordered anything."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Safe SQL from Python",
+    "src": "# user text: x' OR '1'='1\n\nquery = \"SELECT * FROM bills WHERE name = ?\"\nrows = con.execute(query, (name,))",
+    "hl": [
+     [
+      1
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ],
+    "say": [
+     {
+      "c": "Some people type S Q L into a name box, to steal your data.",
+      "v": "Some people type pieces of S Q L into a name box, to steal your data."
+     },
+     {
+      "c": "So never glue text into a query: put a question mark there.",
+      "v": "So never glue their text into your query. Put a question mark there."
+     },
+     {
+      "c": "Pass the value separately, and the database treats it as plain text."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "All or nothing",
+    "nodes": [
+     {
+      "t": "Start",
+      "s": "open a transaction"
+     },
+     {
+      "t": "Change one",
+      "s": "add milk to West"
+     },
+     {
+      "t": "Change two",
+      "s": "take milk from East"
+     },
+     {
+      "t": "Commit",
+      "s": "or undo both"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "Some changes belong together, so we put them in one transaction."
+     },
+     {
+      "c": "First add five litres of milk to one branch."
+     },
+     {
+      "c": "Then take five litres from the other branch."
+     },
+     {
+      "c": "If both work, commit, and if one fails, both are undone."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "An index saves time",
+    "pairs": [
+     [
+      "Whole textbook",
+      "Full scan"
+     ],
+     [
+      "Index at the back",
+      "CREATE INDEX"
+     ]
+    ],
+    "say": [
+     {
+      "c": "Without an index, the database reads every row, like reading a whole textbook."
+     },
+     {
+      "c": "With an index it jumps to the right page, but each new row takes slightly longer to save."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "SELECT, WHERE, GROUP BY, JOIN",
+     "? for values, never an f-string",
+     "Transactions: all or nothing"
+    ],
+    "say": [
+     {
+      "c": "Learn four ideas first: select, where, group by and join."
+     },
+     {
+      "c": "Always pass values separately, with a question mark."
+     },
+     {
+      "c": "Use a transaction when two changes must happen together."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Python docs: sqlite3",
+   "u": "https://docs.python.org/3/library/sqlite3.html"
+  },
+  {
+   "t": "SQLite: SQL language",
+   "u": "https://www.sqlite.org/lang.html"
+  },
+  {
+   "t": "PostgreSQL tutorial",
+   "u": "https://www.postgresql.org/docs/current/tutorial.html"
+  },
+  {
+   "t": "SQLAlchemy ORM quick start",
+   "u": "https://docs.sqlalchemy.org/en/21/orm/quickstart.html"
+  }
+ ]
+}

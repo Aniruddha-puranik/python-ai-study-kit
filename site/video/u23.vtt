@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:08.709
+An AI demo is easy. Proving that it works is the real job.
+
+00:00:09.029 --> 00:00:13.826
+Let us learn to test it, protect it, and use AI coding tools well.
+
+00:00:15.096 --> 00:00:20.044
+Meera tests a new recipe on twenty regulars. Those are like your test questions.
+
+00:00:20.364 --> 00:00:23.985
+Each regular votes yes or no. In our app, a grader does this job.
+
+00:00:24.305 --> 00:00:30.516
+She counts the likes and compares them with the old recipe. That is the score.
+
+00:00:31.786 --> 00:00:34.674
+We go through every test case and put its question to the app.
+
+00:00:34.994 --> 00:00:38.737
+If the answer contains the fact we need, that case has passed.
+
+00:00:39.057 --> 00:00:45.752
+At the end we get a score. Run this before and after every change.
+
+00:00:47.022 --> 00:00:52.075
+When the rule is exact, use plain code. It is fast and free.
+
+00:00:52.395 --> 00:00:57.673
+For tone, ask another model to judge, but first compare its marks with your own.
+
+00:00:58.943 --> 00:01:02.060
+Now for safety. A question comes in from a user.
+
+00:01:02.380 --> 00:01:06.699
+Your code checks it first. Is it empty, or far too long?
+
+00:01:07.019 --> 00:01:08.818
+Then the model writes a reply.
+
+00:01:09.138 --> 00:01:12.533
+Your code checks again. Is that price really on the menu?
+
+00:01:13.803 --> 00:01:19.583
+An email may hide a trick, such as an order to send a refund. Treat outside text as data.
+
+00:01:19.903 --> 00:01:24.054
+Give the model only the tools it needs, so that a trick can do little harm.
+
+00:01:24.374 --> 00:01:27.065
+And ask a person before any risky step.
+
+00:01:28.335 --> 00:01:34.109
+An AI assistant wrote this code for a discount on 200 or more.
+
+00:01:34.429 --> 00:01:37.923
+It looks neat, but it checks for more than 200, not 200 itself.
+
+00:01:38.243 --> 00:01:45.997
+A bill of exactly 200 gets no discount. Always test the limit.
+
+00:01:47.267 --> 00:01:52.627
+Score every change, so that you know and do not guess.
+
+00:01:52.947 --> 00:01:57.009
+Put checks around the model, on the way in and on the way out.
+
+00:01:57.329 --> 00:02:01.169
+And read every line, because you own the code you commit.

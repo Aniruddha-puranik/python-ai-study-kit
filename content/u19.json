@@ -1,0 +1,982 @@
+{
+ "n": 19,
+ "id": "llm",
+ "stage": 4,
+ "title": "How LLMs work and calling one",
+ "minutes": 80,
+ "idea": "An LLM writes by guessing the next small piece of text, and you can use one from Python with a single call.",
+ "hook": "Customers send Meera the same messages all day. Is the ginger chai sweet? Do you have something without milk? She answers them between cups, and often too late. An AI model could write those answers in seconds. But what is it really doing, what does it cost, and when does it get things wrong?",
+ "outcomes": [
+  "Explain tokens, context window and hallucination in plain words",
+  "Work out what an AI call costs",
+  "Call Claude from Python and read the reply safely",
+  "Build a small chat that streams its answers",
+  "Keep an API key out of your code"
+ ],
+ "jobskill": "Many teams now add an AI feature to their product, and someone has to make the calls reliable, safe and affordable.",
+ "topics": [
+  {
+   "h": "It guesses the next piece of text",
+   "plain": "Chat tools such as Claude, ChatGPT and Gemini are built on an **LLM**, a large language model. It is a very big neural network, the kind you met in the last unit.\n\nIt has one basic job. It reads some text and guesses what comes next, one small piece at a time. It adds that piece to the text, reads everything again, and guesses the next one.\n\nIt learned this from a huge amount of text. After that, people trained it further to be helpful and to follow instructions. So \"What is chai?\" gets an answer, not just more questions.",
+   "like": "Your phone keyboard suggests the next word. An LLM does the same, but it has read far more. It also looks at the whole conversation, not only the last few words.",
+   "code": [
+    {
+     "title": "A tiny next-word guesser",
+     "src": "from collections import Counter\n\ntext = (\"hot chai please . hot chai now . \"\n        \"hot chai please . cold water please .\")\nwords = text.split()\n\ndef what_comes_after(word):\n    followers = [b for a, b in zip(words, words[1:]) if a == word]\n    return Counter(followers).most_common()\n\nprint(what_comes_after(\"hot\"))\nprint(what_comes_after(\"chai\"))",
+     "run": true,
+     "say": "It counts which word follows which. After \"chai\", the word \"please\" came twice and \"now\" came once. An LLM is vastly bigger and uses a network, not a count, but the job is the same.",
+     "lang": "python",
+     "out": "[('chai', 3)]\n[('please', 2), ('now', 1)]"
+    }
+   ],
+   "diagram": {
+    "title": "How a reply is written",
+    "caption": "The new piece joins the text, and the loop runs again until the reply is finished.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Text so far",
+      "k": "start",
+      "s": "Hot chai"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "LLM",
+      "k": "step",
+      "s": "scores each next piece"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Pick one piece",
+      "k": "step",
+      "s": "please"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Finished?",
+      "k": "decision"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Show the reply",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "yes"
+     },
+     {
+      "f": "d",
+      "t": "a",
+      "l": "no, add it",
+      "back": true
+     }
+    ]
+   },
+   "points": [
+    "The pick has some chance in it, so the same question can get different words.",
+    "The model learned up to a certain date. It does not know newer events unless you tell it."
+   ]
+  },
+  {
+   "h": "Tokens: the unit you pay for",
+   "plain": "The small pieces are called **tokens**. A token can be a whole short word, a part of a longer word, or a sign such as a comma. Text in Hindi or Tamil often needs more tokens than the same text in English.\n\nTokens matter for two reasons. The size of a request is measured in tokens. And you pay by tokens. What you send is the **input**. What the model writes is the **output**, and it costs more per token.\n\nEach model splits text in its own way. So do not guess from the number of words. Ask the API to count.",
+   "like": "An auto-rickshaw charges by distance, not by how nice the trip was. An LLM charges by tokens, not by how useful the answer was.",
+   "code": [
+    {
+     "title": "Work out the cost",
+     "src": "# Made-up prices, in coins for one million tokens\nINPUT_PRICE = 100\nOUTPUT_PRICE = 500\n\ninput_tokens = 800      # your instructions and the question\noutput_tokens = 200     # the answer\n\ncost = (input_tokens * INPUT_PRICE\n        + output_tokens * OUTPUT_PRICE) / 1_000_000\n\nprint(\"One question:\", cost, \"coins\")\nprint(\"1000 questions:\", cost * 1000, \"coins\")",
+     "run": true,
+     "say": "These prices are invented, so the sum is easy to follow. Real prices are given for one million tokens and they change. Always check the provider's pricing page.",
+     "lang": "python",
+     "out": "One question: 0.18 coins\n1000 questions: 180.0 coins"
+    },
+    {
+     "title": "Let the API count",
+     "src": "import anthropic\n\nclient = anthropic.Anthropic()\n\ncount = client.messages.count_tokens(\n    model=\"claude-opus-5-6\",\n    messages=[\n        {\"role\": \"user\", \"content\": \"Two masala chai, please\"},\n    ],\n)\nprint(count.input_tokens)",
+     "run": false,
+     "say": "This asks how many input tokens a message has, without asking for an answer. You need the setup from \"Keep your key safe\" below to run it. Your number may differ.",
+     "lang": "python",
+     "out": "14"
+    }
+   ]
+  },
+  {
+   "h": "The context window: its working memory",
+   "plain": "The model can look at only a certain amount of text at once. This limit is the **context window**, and it is measured in tokens. It holds your instructions, the whole chat so far, any documents you add, and the answer being written.\n\nHere is a surprise. The model does not remember you between two calls. A chat feels like memory because the program sends the old messages again, every time.\n\nSo a long chat costs more with each turn. If it no longer fits, you must drop or shorten old parts.",
+   "like": "Picture a helper with a small desk and no memory. Before each question, you put all the papers back on the desk. When the desk is full, some papers must go.",
+   "code": [
+    {
+     "title": "Each turn sends everything again",
+     "src": "new_tokens = [50, 200, 40, 250, 30]   # question, answer, ...\nroles = [\"user\", \"assistant\", \"user\", \"assistant\", \"user\"]\n\nhistory = 0\ntotal_sent = 0\nfor role, tokens in zip(roles, new_tokens):\n    history += tokens\n    if role == \"user\":            # each question is one call\n        total_sent += history\n        print(\"send\", history, \"tokens\")\n\nprint(\"input tokens in all:\", total_sent)",
+     "run": true,
+     "say": "The three questions are only 120 tokens together. But the old messages travel along each time, so 910 input tokens are sent.",
+     "lang": "python",
+     "out": "send 50 tokens\nsend 290 tokens\nsend 570 tokens\ninput tokens in all: 910"
+    }
+   ],
+   "diagram": {
+    "title": "What fills the context window",
+    "caption": "Everything here must fit together, and the answer needs room too.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Your instructions",
+      "k": "store",
+      "s": "system prompt"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Old messages",
+      "k": "store",
+      "s": "sent again each time"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "New question",
+      "k": "start"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "LLM reads it all",
+      "k": "step"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Answer",
+      "k": "out",
+      "s": "also takes space"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     }
+    ]
+   },
+   "points": [
+    "A bigger window is not a reason to send everything. Extra text costs money and can hide the important part."
+   ]
+  },
+  {
+   "h": "Hallucination: wrong but sure",
+   "plain": "The model writes text that sounds likely. Likely is not the same as true. Sometimes it invents a price, a book or a Python function, and says it with full confidence. This is called a **hallucination**.\n\nIt is not lying. It has no built-in list of facts to look things up in. It is still doing its one job: a likely next piece.\n\nYou can lower the risk, but not remove it. Give it the facts in your message. Allow it to say \"I do not know\". Check anything that matters, such as money, health and law.",
+   "like": "It is like a polite stranger who does not want to say \"I do not know the way\". He gives you clear directions, and they may lead nowhere.",
+   "code": [
+    {
+     "title": "Instructions that lower the risk",
+     "src": "You answer questions for customers of Chai Corner.\nUse only the menu below.\nIf the answer is not in the menu, say:\n\"I am not sure. Please ask Meera.\"\n\n<menu>\nMasala chai 20, ginger chai 25, samosa 15\n</menu>",
+     "run": false,
+     "say": "The facts are in the message, so the model does not have to fill gaps from memory. It also has an honest way out. The `<menu>` marks show where the data starts and ends.",
+     "lang": "text"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Risky",
+     "Safer"
+    ],
+    "rows": [
+     [
+      "What does the stall sell?",
+      "Here is the menu. What does it sell?"
+     ],
+     [
+      "Give me a source",
+      "Quote the line from this text"
+     ],
+     [
+      "Is this code right?",
+      "Run the code and test it"
+     ]
+    ]
+   }
+  },
+  {
+   "h": "Embeddings: meaning as numbers",
+   "plain": "Computers compare numbers easily, but not meanings. An **embedding** turns a piece of text into a list of numbers. Texts with a similar meaning get lists that are close together.\n\nYou can then find the closest text, just as you found the nearest day in the last unit. So a search for \"something hot to drink\" can find \"masala chai\", with no word in common.\n\nA separate embedding model makes these lists. Real ones have hundreds or thousands of numbers. You will use them for searching documents in the RAG unit.",
+   "like": "On a city map, shops of one kind often stand close together. An embedding gives each sentence its place on a map of meanings.",
+   "code": [
+    {
+     "title": "Closest in meaning",
+     "src": "import math\n\n# Made-up lists: [about drinks, about travel]\nplaces = {\n    \"masala chai\": [0.9, 0.1],\n    \"filter coffee\": [0.8, 0.2],\n    \"bus ticket\": [0.1, 0.9],\n}\nquestion = [0.85, 0.12]      # \"something hot to drink\"\n\ndef distance(name):\n    return math.dist(places[name], question)\n\nfor name in sorted(places, key=distance):\n    print(f\"{name}: {distance(name):.2f}\")",
+     "run": true,
+     "say": "We invented these numbers by hand to show the idea. A small distance means a similar meaning. The two drinks are close to the question, and the bus ticket is far away.",
+     "lang": "python",
+     "out": "masala chai: 0.05\nfilter coffee: 0.09\nbus ticket: 1.08"
+    }
+   ],
+   "points": [
+    "An embedding model gives you numbers. A chat model gives you text. They are different tools."
+   ]
+  },
+  {
+   "h": "Keep your key safe",
+   "plain": "Your program reaches the model through an API, as in the web unit. You need an **API key**, a secret text that says \"this is me, send me the bill\". You create it in the provider's console. For Claude, that is `platform.claude.com`. The API is billed by use, apart from a normal chat app plan.\n\nAnyone who has your key can spend your money. So keep it out of your code, out of Git and out of screenshots. Put it in the `.env` file, as in the projects unit.\n\nIf a key leaks, switch it off in the console at once and make a new one.",
+   "like": "An API key is like your bank card with no PIN. Whoever holds it can pay with it, and the bill comes to you.",
+   "code": [
+    {
+     "title": "Set up once",
+     "src": "uv add anthropic\n\n# In the file .gitignore, add one line:\n# .env\n\n# In the file .env, one line:\n# ANTHROPIC_API_KEY=paste-your-key-here\n\nuv run --env-file .env main.py",
+     "run": false,
+     "say": "The first command installs Claude's official Python library. The two files you edit by hand. The last command starts your program with the key loaded.",
+     "lang": "bash"
+    }
+   ],
+   "trap": {
+    "bad": "client = anthropic.Anthropic(\n    api_key=\"my-real-key\")",
+    "good": "client = anthropic.Anthropic()",
+    "why": "A key in the code goes to GitHub with your next push, and robots search GitHub for keys. Leave it out and the library reads it from the environment."
+   },
+   "points": [
+    "Set a spending limit in the console before you start.",
+    "Never put the key in a web page or a phone app. Users can read it there. Call the model from your own server.",
+    "No key yet? The practice tasks use a fake client, so they work without one."
+   ]
+  },
+  {
+   "h": "Your first API call",
+   "plain": "One call has four main parts. `model` says which model to use. `max_tokens` is the most it may write, a hard stop. `system` holds your standing instructions. `messages` is the conversation.\n\nEach message has a **role**. `user` is the person asking. `assistant` is the model's earlier answer.\n\nThe reply is a list of blocks, not one string. Newer models may think before they answer, and that comes as its own block. So go through the list and print only the text blocks. Thinking also counts as output tokens, so leave enough room in `max_tokens`.",
+   "like": "It is like a note to a new helper. At the top are the house rules (`system`). Below is what the customer said (`user`) and what was answered before (`assistant`).",
+   "code": [
+    {
+     "title": "Ask one question",
+     "src": "import anthropic\n\nclient = anthropic.Anthropic()   # finds ANTHROPIC_API_KEY by itself\n\nreply = client.messages.create(\n    model=\"claude-opus-5-6\",\n    max_tokens=2000,\n    system=\"You help customers of Chai Corner. Use one sentence.\",\n    messages=[\n        {\"role\": \"user\", \"content\": \"What goes with masala chai?\"},\n    ],\n)\n\nfor block in reply.content:\n    if block.type == \"text\":\n        print(block.text)\n\nprint(\"Stopped because:\", reply.stop_reason)\nprint(\"Tokens in:\", reply.usage.input_tokens)\nprint(\"Tokens out:\", reply.usage.output_tokens)",
+     "run": false,
+     "say": "The answer comes from the first loop. `stop_reason` tells you why the model stopped, and `usage` tells you what you will pay for. Your words and numbers will differ.",
+     "lang": "python",
+     "out": "A crisp samosa goes very well with masala chai.\nStopped because: end_turn\nTokens in: 38\nTokens out: 52"
+    }
+   ],
+   "table": {
+    "cols": [
+     "stop_reason",
+     "Meaning",
+     "What to do"
+    ],
+    "rows": [
+     [
+      "end_turn",
+      "it finished",
+      "use the answer"
+     ],
+     [
+      "max_tokens",
+      "it was cut off",
+      "raise the limit"
+     ],
+     [
+      "refusal",
+      "it declined",
+      "show a polite message"
+     ],
+     [
+      "tool_use",
+      "it wants a tool",
+      "see the next unit"
+     ]
+    ]
+   },
+   "diagram": {
+    "title": "One call, step by step",
+    "caption": "Your server holds the key, and the customer never sees it.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Customer",
+      "k": "start",
+      "s": "asks a question"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Your Python code",
+      "k": "step",
+      "s": "adds key and rules"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "LLM API",
+      "k": "step",
+      "s": "model writes"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Check stop_reason",
+      "k": "decision"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Show the text",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "messages"
+     },
+     {
+      "f": "c",
+      "t": "d",
+      "l": "reply"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "end_turn"
+     }
+    ]
+   },
+   "points": [
+    "Other providers, such as OpenAI and Google, follow the same ideas: a model name, messages with roles, a token limit. The names in the code differ.",
+    "Model names change over time. Check the provider's model page."
+   ]
+  },
+  {
+   "h": "Streaming, chat and errors",
+   "plain": "A long answer takes time. If nothing shows for ten seconds, people think the app is broken. With **streaming**, you receive the text in small parts and print each part as it arrives. The answer is not ready sooner, but the wait feels shorter.\n\nTo make a chat, keep a list of messages. Add each question and each answer, and send the whole list every time. Add the answer exactly as it came.\n\nCalls can fail, like any web request. Claude's library retries short problems by itself, two times by default. After that, catch the error and tell the user something useful.",
+   "like": "At a dosa counter you get each dosa as it comes off the pan. Nobody makes you wait until all ten are done.",
+   "code": [
+    {
+     "title": "A small streaming chat",
+     "src": "import anthropic\n\nclient = anthropic.Anthropic()\nhistory = []\n\nwhile True:\n    question = input(\"You: \")\n    if question == \"bye\":\n        break\n    history.append({\"role\": \"user\", \"content\": question})\n\n    with client.messages.stream(\n        model=\"claude-opus-5-6\",\n        max_tokens=2000,\n        system=\"You are the friendly helper of Chai Corner.\",\n        messages=history,\n    ) as stream:\n        for text in stream.text_stream:\n            print(text, end=\"\", flush=True)\n        reply = stream.get_final_message()\n\n    print()\n    history.append({\"role\": \"assistant\", \"content\": reply.content})",
+     "run": false,
+     "say": "`text_stream` gives you the text piece by piece. `flush=True` shows each piece at once. `get_final_message` returns the full reply, which goes into the history.",
+     "lang": "python",
+     "out": "You: Do you have something without milk?\nYes! Try our lemon tea. It has no milk.\nYou: How is it made?\nWe boil tea leaves, then add lemon and a little sugar.\nYou: bye"
+    },
+    {
+     "title": "When the call fails",
+     "src": "import anthropic\n\nclient = anthropic.Anthropic()\n\ntry:\n    reply = client.messages.create(\n        model=\"claude-opus-5-6\",\n        max_tokens=2000,\n        messages=[{\"role\": \"user\", \"content\": \"Hello\"}],\n    )\n    print(\"Stopped because:\", reply.stop_reason)\nexcept anthropic.RateLimitError:\n    print(\"Too many requests. Please try again in a minute.\")\nexcept anthropic.APIConnectionError:\n    print(\"No connection. Check your internet.\")\nexcept anthropic.APIStatusError as error:\n    print(\"The API said no. Status:\", error.status_code)",
+     "run": false,
+     "say": "The order matters: the special case comes before the general one. A wrong key lands in the last branch with status 401.",
+     "lang": "python",
+     "out": "Stopped because: end_turn"
+    }
+   ],
+   "points": [
+    "Do you want to cut old messages from a long chat? Then save each answer as plain text, not as `reply.content`. Claude can reject its own thinking blocks when the messages before them have changed."
+   ],
+   "trap": {
+    "bad": "messages=[{\"role\": \"user\",\n  \"content\": \"How is it made?\"}]",
+    "good": "messages=history",
+    "why": "If you send only the newest question, the model does not know what \"it\" means. Send the earlier messages too."
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "What an LLM does",
+   "blocks": [
+    {
+     "t": "dia",
+     "d": {
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "Text so far",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "LLM",
+        "k": "step",
+        "s": "guess next token"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "+1 token",
+        "k": "out"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c"
+       },
+       {
+        "f": "c",
+        "t": "a",
+        "l": "repeat",
+        "back": true
+       }
+      ]
+     }
+    },
+    {
+     "t": "h",
+     "x": "Words to know"
+    },
+    {
+     "t": "li",
+     "x": [
+      "==token== = small piece of text",
+      "context window = all it can see at once",
+      "hallucination = sure, but wrong",
+      "embedding = meaning -> list of numbers"
+     ]
+    },
+    {
+     "t": "box",
+     "x": "NO memory between calls. I send the history!"
+    },
+    {
+     "t": "h",
+     "x": "Cost"
+    },
+    {
+     "t": "p",
+     "x": "(in x price + out x price) / 1 million"
+    },
+    {
+     "t": "li",
+     "x": [
+      "output costs more than input",
+      "long chat -> more input each turn",
+      "prices change -> check the __pricing page__"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Less inventing"
+    },
+    {
+     "t": "li",
+     "x": [
+      "give the facts",
+      "allow \"I do not know\"",
+      "check what matters"
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "Likely is not the same as true"
+    }
+   ]
+  },
+  {
+   "title": "Calling the API",
+   "blocks": [
+    {
+     "t": "code",
+     "x": "client = anthropic.Anthropic()\nr = client.messages.create(\n    model=\"claude-opus-5-6\",\n    max_tokens=2000,\n    system=\"house rules\",\n    messages=history)"
+    },
+    {
+     "t": "h",
+     "x": "Roles"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "Role",
+      "Who"
+     ],
+     "rows": [
+      [
+       "system",
+       "my rules"
+      ],
+      [
+       "user",
+       "the person"
+      ],
+      [
+       "assistant",
+       "the model"
+      ]
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Reading the reply"
+    },
+    {
+     "t": "li",
+     "x": [
+      "content = ==list of blocks==",
+      "take only type == \"text\"",
+      "look at stop_reason first",
+      "max_tokens? -> cut off!"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Key"
+    },
+    {
+     "t": "li",
+     "x": [
+      "in .env, .env in .gitignore",
+      "never in code, web page or app",
+      "leaked? -> switch off, make new"
+     ]
+    },
+    {
+     "t": "box",
+     "x": "stream = show text ==as it is written=="
+    },
+    {
+     "t": "trick",
+     "x": "4 M's: Model, Max tokens, Manners (system), Messages"
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Add up the bill",
+   "level": "easy",
+   "task": "Write `total_cost(calls, prices)`. `calls` is a list of dicts with `model`, `input` and `output`, where the last two are numbers of tokens. `prices` is a dict: a model name, and a pair of prices for one million tokens, input first. Return the total cost of all calls. The prices are made up.",
+   "starter": "def total_cost(calls, prices):\n    # TODO: use the right pair of prices for each call\n    return 0\n",
+   "hint": "Each call has two parts with two different prices. The prices are for a million tokens, not for one.",
+   "solution": "def total_cost(calls, prices):\n    total = 0\n    for call in calls:\n        input_price, output_price = prices[call[\"model\"]]\n        total += call[\"input\"] * input_price\n        total += call[\"output\"] * output_price\n    return total / 1_000_000\n",
+   "tests": "prices = {\"small\": (10, 50), \"big\": (100, 500)}\ndef close(a, b):\n    return abs(a - b) < 1e-9\nassert total_cost([], prices) == 0, \"no calls should cost 0\"\none = [{\"model\": \"big\", \"input\": 1_000_000, \"output\": 0}]\nassert close(total_cost(one, prices), 100), \"one million input tokens on big should cost 100\"\ntwo = [{\"model\": \"big\", \"input\": 800, \"output\": 200}]\nassert close(total_cost(two, prices), 0.18), \"800 in and 200 out on big should cost 0.18\"\nmixed = two + [{\"model\": \"small\", \"input\": 2000, \"output\": 1000}]\nassert close(total_cost(mixed, prices), 0.25), \"each call must use the prices of its own model\"\n"
+  },
+  {
+   "title": "Read the reply safely",
+   "level": "medium",
+   "task": "Write `ask(client, question)`. Call `client.messages.create` with `model`, `max_tokens` and one user message that holds the question. If `stop_reason` is not `\"end_turn\"`, raise a `RuntimeError` whose message contains the stop reason. Otherwise return all the text blocks joined into one string. A reply can also hold blocks that are not text. `FakeClient` stands in for the real client.",
+   "starter": "from types import SimpleNamespace as Obj\n\nclass FakeClient:\n    \"\"\"Stands in for the real client. No key, no internet.\"\"\"\n    def __init__(self, replies):\n        self.replies = list(replies)\n        self.calls = []          # what you sent, for checking\n        self.messages = self     # so client.messages.create works\n\n    def create(self, **request):\n        request[\"messages\"] = list(request[\"messages\"])\n        self.calls.append(request)\n        return self.replies.pop(0)\n\ndef fake_reply(*texts, stop=\"end_turn\"):\n    thinking = Obj(type=\"thinking\", thinking=\"\")\n    blocks = [Obj(type=\"text\", text=t) for t in texts]\n    return Obj(content=[thinking] + blocks, stop_reason=stop)\n\n# --- your code starts here ---\ndef ask(client, question):\n    # TODO: call the client, check why it stopped, collect the text\n    reply = client.messages.create(messages=[])\n    return reply.content[0].text\n",
+   "hint": "Print `reply.content` for `FakeClient([fake_reply(\"Hi\")])` and look at the `type` of each block. Which one comes first?",
+   "solution": "from types import SimpleNamespace as Obj\n\nclass FakeClient:\n    \"\"\"Stands in for the real client. No key, no internet.\"\"\"\n    def __init__(self, replies):\n        self.replies = list(replies)\n        self.calls = []          # what you sent, for checking\n        self.messages = self     # so client.messages.create works\n\n    def create(self, **request):\n        request[\"messages\"] = list(request[\"messages\"])\n        self.calls.append(request)\n        return self.replies.pop(0)\n\ndef fake_reply(*texts, stop=\"end_turn\"):\n    thinking = Obj(type=\"thinking\", thinking=\"\")\n    blocks = [Obj(type=\"text\", text=t) for t in texts]\n    return Obj(content=[thinking] + blocks, stop_reason=stop)\n\n# --- your code starts here ---\ndef ask(client, question):\n    reply = client.messages.create(\n        model=\"claude-opus-5-6\",\n        max_tokens=2000,\n        messages=[{\"role\": \"user\", \"content\": question}],\n    )\n    if reply.stop_reason != \"end_turn\":\n        raise RuntimeError(f\"No full answer: {reply.stop_reason}\")\n    return \"\".join(b.text for b in reply.content if b.type == \"text\")\n",
+   "tests": "client = FakeClient([fake_reply(\"Try a \", \"samosa.\")])\nassert ask(client, \"What goes with chai?\") == \"Try a samosa.\", \"join all text blocks, and skip the thinking block\"\nsent = client.calls[0]\nassert sent[\"messages\"] == [{\"role\": \"user\", \"content\": \"What goes with chai?\"}], \"send one user message with the question\"\nassert sent.get(\"model\"), \"the call needs a model\"\nassert sent.get(\"max_tokens\", 0) > 0, \"the call needs max_tokens above 0\"\nfor reason in (\"max_tokens\", \"refusal\"):\n    try:\n        ask(FakeClient([fake_reply(\"Half an ans\", stop=reason)]), \"Hi\")\n    except RuntimeError as error:\n        assert reason in str(error), \"the error message should contain the stop reason\"\n    else:\n        assert False, f\"stop_reason {reason} should raise RuntimeError\"\n"
+  },
+  {
+   "title": "A chat that fits the window",
+   "level": "stretch",
+   "task": "Write `chat_turn(client, history, text, max_messages)`. `history` is a list of messages with plain text, always a user message, then an assistant message, and so on. Add the new user message to `history`. Then remove the oldest messages, two at a time, until at most `max_messages` are left. Send `history` to the client. Add the answer to `history` as an assistant message and return its text. `max_messages` is an odd number.",
+   "starter": "from types import SimpleNamespace as Obj\n\nclass FakeClient:\n    \"\"\"Stands in for the real client. No key, no internet.\"\"\"\n    def __init__(self, replies):\n        self.replies = list(replies)\n        self.calls = []          # what you sent, for checking\n        self.messages = self     # so client.messages.create works\n\n    def create(self, **request):\n        request[\"messages\"] = list(request[\"messages\"])\n        self.calls.append(request)\n        return self.replies.pop(0)\n\ndef fake_reply(*texts, stop=\"end_turn\"):\n    thinking = Obj(type=\"thinking\", thinking=\"\")\n    blocks = [Obj(type=\"text\", text=t) for t in texts]\n    return Obj(content=[thinking] + blocks, stop_reason=stop)\n\n# --- your code starts here ---\ndef chat_turn(client, history, text, max_messages):\n    # TODO: this forgets the old messages. Use and update history\n    reply = client.messages.create(\n        model=\"claude-opus-5-6\",\n        max_tokens=2000,\n        messages=[{\"role\": \"user\", \"content\": text}],\n    )\n    return reply.content[-1].text\n",
+   "hint": "Change the list you were given, do not make a new one. `del` can remove a slice from the front. Think about which of the four steps must come before the call.",
+   "solution": "from types import SimpleNamespace as Obj\n\nclass FakeClient:\n    \"\"\"Stands in for the real client. No key, no internet.\"\"\"\n    def __init__(self, replies):\n        self.replies = list(replies)\n        self.calls = []          # what you sent, for checking\n        self.messages = self     # so client.messages.create works\n\n    def create(self, **request):\n        request[\"messages\"] = list(request[\"messages\"])\n        self.calls.append(request)\n        return self.replies.pop(0)\n\ndef fake_reply(*texts, stop=\"end_turn\"):\n    thinking = Obj(type=\"thinking\", thinking=\"\")\n    blocks = [Obj(type=\"text\", text=t) for t in texts]\n    return Obj(content=[thinking] + blocks, stop_reason=stop)\n\n# --- your code starts here ---\ndef chat_turn(client, history, text, max_messages):\n    history.append({\"role\": \"user\", \"content\": text})\n    while len(history) > max_messages:\n        del history[:2]\n    reply = client.messages.create(\n        model=\"claude-opus-5-6\",\n        max_tokens=2000,\n        messages=history,\n    )\n    answer = \"\".join(b.text for b in reply.content if b.type == \"text\")\n    history.append({\"role\": \"assistant\", \"content\": answer})\n    return answer\n",
+   "tests": "client = FakeClient([fake_reply(\"Hi Ravi\"), fake_reply(\"You are Ravi\"), fake_reply(\"Bye\")])\nhistory = []\nassert chat_turn(client, history, \"I am Ravi\", 3) == \"Hi Ravi\", \"return the text of the answer\"\nassert history == [{\"role\": \"user\", \"content\": \"I am Ravi\"}, {\"role\": \"assistant\", \"content\": \"Hi Ravi\"}], \"history should now hold the question and the answer\"\nchat_turn(client, history, \"Who am I?\", 3)\nsent = [m[\"content\"] for m in client.calls[1][\"messages\"]]\nassert sent == [\"I am Ravi\", \"Hi Ravi\", \"Who am I?\"], \"the second call must send the old messages too\"\nchat_turn(client, history, \"Bye\", 3)\nsent = client.calls[2][\"messages\"]\nassert [m[\"content\"] for m in sent] == [\"Who am I?\", \"You are Ravi\", \"Bye\"], \"with max_messages=3 the oldest pair should be gone\"\nassert sent[0][\"role\"] == \"user\", \"the first message sent should be from the user\"\nassert len(history) == 4 and history[-1][\"role\"] == \"assistant\", \"add the last answer to history\"\n"
+  }
+ ],
+ "project": {
+  "title": "The Chai Corner answer desk",
+  "brief": "Build a chat in the terminal that answers customers from Meera's menu. It should stream its answers, admit when it does not know, and show the cost.",
+  "steps": [
+   "Make a project with uv, add `anthropic` and put your key in `.env`. Check that Git ignores the file.",
+   "Write a system prompt with the menu, the opening times and a rule for unknown questions.",
+   "Build the streaming chat with a history list.",
+   "After each answer, print the input and output tokens. At the end, print the total cost with today's real prices.",
+   "Handle a wrong key, no internet and an answer that was cut off.",
+   "Ask ten questions, three of them about things that are not on the menu. Write down what it got wrong."
+  ],
+  "done": [
+   "The chat understands a follow-up such as \"how much is it?\".",
+   "For items not on the menu, it says it is not sure.",
+   "No key appears in the code or in Git.",
+   "You can say why the tenth question costs more than the first."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "What is the basic job of an LLM?",
+   "o": [
+    "Searching a list of stored answers",
+    "Copying web pages",
+    "Guessing the next piece of text",
+    "Checking whether facts are true"
+   ],
+   "a": 2,
+   "why": "It repeats one step: read the text and pick a likely next token."
+  },
+  {
+   "q": "Why does a chat program send the old messages with each call?",
+   "o": [
+    "The model does not remember earlier calls",
+    "It makes the reply cheaper",
+    "The API refuses single messages",
+    "To train the model"
+   ],
+   "a": 0,
+   "why": "Each call starts fresh, so the program must send the conversation again."
+  },
+  {
+   "q": "A model names a Python function that does not exist. What is this called?",
+   "o": [
+    "Streaming",
+    "A token limit",
+    "An embedding",
+    "A hallucination"
+   ],
+   "a": 3,
+   "why": "A hallucination is text that sounds right but is made up."
+  },
+  {
+   "q": "`stop_reason` is `\"max_tokens\"`. What does it tell you?",
+   "o": [
+    "The answer is complete",
+    "The answer was cut off",
+    "The key is wrong",
+    "The model used a tool"
+   ],
+   "a": 1,
+   "why": "The model reached your output limit before it had finished."
+  },
+  {
+   "q": "Where should the API key of a mobile app's AI feature live?",
+   "o": [
+    "In the app's code",
+    "In the app's settings screen",
+    "On your own server",
+    "In the system prompt"
+   ],
+   "a": 2,
+   "why": "Users can read what is inside an app, so your server must hold the key and make the call."
+  },
+  {
+   "q": "Which of these is true about embeddings?",
+   "o": [
+    "Texts with similar meaning get lists of numbers that are close",
+    "They are always two numbers long",
+    "They turn numbers into text",
+    "They store your API key"
+   ],
+   "a": 0,
+   "why": "An embedding places text on a map of meaning, so similar texts are near each other."
+  }
+ ],
+ "interview": [
+  {
+   "q": "Explain how an LLM produces an answer.",
+   "a": "The text is split into tokens. The model is a large neural network that gives a score to every possible next token. One is picked, added to the text, and the process repeats until the answer is finished. It was trained on a lot of text and then tuned to follow instructions."
+  },
+  {
+   "q": "What is a context window and why does it matter?",
+   "a": "It is the amount of text, in tokens, that the model can use at once. It includes the instructions, the chat history, any documents and the answer. The model has no memory between calls, so we send the history each time. Longer input costs more, so I keep only what is useful."
+  },
+  {
+   "q": "How would you reduce hallucinations in a customer chatbot?",
+   "a": "I give the model the real facts in the prompt and tell it to answer only from them. I let it say that it does not know. For important answers I ask it to quote the source, and I check the output in code where I can. I also keep a set of test questions to see if changes help."
+  },
+  {
+   "q": "How do you control the cost of an LLM feature?",
+   "a": "First I log input and output tokens for each call, so I know where the money goes. Then I shorten prompts, trim old history and set an output limit. I test if a smaller model is good enough for simple tasks. I also set a spending limit in the provider's console."
+  }
+ ],
+ "recall": [
+  "An LLM guesses the next token, one after another.",
+  "You pay for input tokens and output tokens.",
+  "No memory between calls: send the history again.",
+  "Sounding sure is not the same as being right.",
+  "Check `stop_reason`, then read the text blocks.",
+  "Keep the API key in the environment, never in code."
+ ],
+ "ai": {
+  "prompt": "I am learning how large language models work. I know Python and web APIs, and I have just read about tokens, the context window, hallucination and API calls. Act as a friendly interviewer. Ask me one question at a time, five in all, about what an LLM does and what could go wrong when I call one from Python. After each answer, tell me what was unclear and ask one follow-up question. Do not give me the model answer until I have tried twice.",
+  "check": "Ask it for a fact you already know, such as a price, a limit or a parameter name, and compare with the official docs. This topic changes fast, and the model may be repeating old information."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "How LLMs work",
+    "sub": "And how to call one from Python",
+    "say": [
+     {
+      "c": "Meera wants a helper that answers customers, even when she is asleep."
+     },
+     {
+      "c": "Today you will see how an AI model writes, and how to call one.",
+      "v": "Today you will see how an A I model writes, and how to call one."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "One small piece at a time",
+    "nodes": [
+     {
+      "t": "Text so far",
+      "s": "hot chai"
+     },
+     {
+      "t": "The model",
+      "s": "guesses what is next"
+     },
+     {
+      "t": "New piece",
+      "s": "please"
+     }
+    ],
+    "loop": true,
+    "say": [
+     {
+      "c": "The model reads the text so far."
+     },
+     {
+      "c": "It guesses which small piece of text is likely to come next."
+     },
+     {
+      "c": "It adds that piece, and starts again until the answer is done."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Tokens",
+    "items": [
+     "A token is a small piece of text",
+     "You pay for tokens in and tokens out",
+     "Prices change, so check the page"
+    ],
+    "say": [
+     {
+      "c": "Each small piece is called a token, often a word or part of a word."
+     },
+     {
+      "c": "You pay for the tokens you send, and for the tokens the model writes."
+     },
+     {
+      "c": "Prices change, so always check the pricing page."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "A helper with no memory",
+    "pairs": [
+     [
+      "Papers on the desk",
+      "Context window"
+     ],
+     [
+      "Bring papers again",
+      "Send old messages"
+     ]
+    ],
+    "say": [
+     {
+      "c": "The model sees only what is on its desk, called the context window."
+     },
+     {
+      "c": "It forgets you after each call, so your program sends the old messages again."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "Sure does not mean right",
+    "left": {
+     "h": "Risky",
+     "items": [
+      "Ask from memory",
+      "Trust the answer"
+     ]
+    },
+    "right": {
+     "h": "Safer",
+     "items": [
+      "Give it the facts",
+      "Allow: I do not know"
+     ]
+    },
+    "say": [
+     {
+      "c": "Sometimes it invents a fact and sounds very sure. This is a hallucination."
+     },
+     {
+      "c": "Give it the facts, let it say I do not know, and check important answers."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Your first call",
+    "src": "reply = client.messages.create(\n    model=\"claude-opus-5-6\",\n    max_tokens=2000,\n    system=\"You help tea customers.\",\n    messages=[{\"role\": \"user\",\n               \"content\": \"Hello\"}],\n)",
+    "hl": [
+     [
+      1,
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      5,
+      6
+     ]
+    ],
+    "say": [
+     {
+      "c": "You make one call and choose a model."
+     },
+     {
+      "c": "Max tokens is the most it may write."
+     },
+     {
+      "c": "System holds your house rules for the helper."
+     },
+     {
+      "c": "Messages holds the conversation, and user means the person asking."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Print the text blocks",
+    "src": "for block in reply.content:\n    if block.type == \"text\":\n        print(block.text)",
+    "hl": [
+     [
+      1
+     ],
+     [
+      2,
+      3
+     ]
+    ],
+    "out": "Hello! What can I get you?",
+    "say": [
+     {
+      "c": "The reply is a list of blocks, so go through them one by one."
+     },
+     {
+      "c": "Print only the text blocks, because the model may also send thinking blocks."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "Your key is money",
+    "boxes": [
+     {
+      "name": "In the .env file",
+      "value": "safe"
+     },
+     {
+      "name": "In your code",
+      "value": "danger"
+     }
+    ],
+    "say": [
+     {
+      "c": "Keep your secret key in the .env file, away from Git.",
+      "v": "Keep your secret key in the dot env file, away from Git."
+     },
+     {
+      "c": "If it sits in your code, it could end up online, and strangers could spend your money."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "It guesses the next token",
+     "It has no memory, so send the history",
+     "Check facts, and guard your key"
+    ],
+    "say": [
+     {
+      "c": "A language model guesses the next token, again and again."
+     },
+     {
+      "c": "It has no memory, so you send the history each time."
+     },
+     {
+      "c": "Check its facts, watch the cost, and guard your key."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Claude Docs: Python SDK",
+   "u": "https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python"
+  },
+  {
+   "t": "Claude Docs: Using the Messages API",
+   "u": "https://platform.claude.com/docs/en/build-with-claude/working-with-messages"
+  },
+  {
+   "t": "Claude Docs: Streaming messages",
+   "u": "https://platform.claude.com/docs/en/build-with-claude/streaming"
+  },
+  {
+   "t": "Claude Docs: Pricing",
+   "u": "https://platform.claude.com/docs/en/about-claude/pricing"
+  }
+ ]
+}

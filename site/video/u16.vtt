@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:03.787
+Chai Corner has eighty thousand sales in one file.
+
+00:00:04.107 --> 00:00:07.227
+Which chai earns the most in each city?
+
+00:00:07.547 --> 00:00:11.716
+A tool called pandas can answer that in a few lines.
+
+00:00:12.986 --> 00:00:16.999
+A data frame is the register book, a table with rows and columns.
+
+00:00:17.319 --> 00:00:20.150
+A series is one single column from that book.
+
+00:00:20.470 --> 00:00:23.602
+The index is the line number at the side of each row.
+
+00:00:24.872 --> 00:00:28.815
+We read the file into a table with one line.
+
+00:00:29.135 --> 00:00:33.256
+Head shows the first rows, so we know what we have.
+
+00:00:33.576 --> 00:00:38.537
+This line counts the empty cells in every column, because gaps can spoil your answers.
+
+00:00:38.857 --> 00:00:41.681
+So always look before you start to calculate.
+
+00:00:42.951 --> 00:00:46.602
+First fix the text. Remove spaces and use small letters.
+
+00:00:46.922 --> 00:00:49.451
+Next turn text into real numbers.
+
+00:00:49.771 --> 00:00:53.523
+Then drop the rows that appear twice, or you will count them twice.
+
+00:00:53.843 --> 00:00:56.824
+Last, decide what to do with the empty cells.
+
+00:00:58.094 --> 00:01:02.116
+Write a condition, and pandas keeps the rows where it is true.
+
+00:01:02.436 --> 00:01:07.053
+To change values, use loc with the rows and the column together.
+
+00:01:07.373 --> 00:01:11.923
+For two conditions, put each one in its own brackets.
+
+00:01:13.193 --> 00:01:16.543
+Say you want to know how many cups of each item were sold.
+
+00:01:16.863 --> 00:01:20.425
+Pandas splits the rows into piles, one pile per item.
+
+00:01:20.745 --> 00:01:24.828
+It adds up every pile, then gives you one small table.
+
+00:01:26.098 --> 00:01:31.734
+Merge matches two tables by a shared column. An inner merge quietly drops rows with no match.
+
+00:01:32.054 --> 00:01:38.360
+A left merge keeps every sale and shows you what is missing. Count your rows after every merge.
+
+00:01:39.630 --> 00:01:42.275
+Look at your table first, then clean it in order.
+
+00:01:42.595 --> 00:01:47.485
+Use a condition to filter, and group by for every question with each.
+
+00:01:47.805 --> 00:01:54.300
+Count the rows whenever you join two tables.

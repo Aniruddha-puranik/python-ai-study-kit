@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:08.760
+Meera wants a helper that answers customers, even when she is asleep.
+
+00:00:09.080 --> 00:00:15.690
+Today you will see how an AI model writes, and how to call one.
+
+00:00:16.960 --> 00:00:19.156
+The model reads the text so far.
+
+00:00:19.476 --> 00:00:23.659
+It guesses which small piece of text is likely to come next.
+
+00:00:23.979 --> 00:00:27.591
+It adds that piece, and starts again until the answer is done.
+
+00:00:28.861 --> 00:00:33.161
+Each small piece is called a token, often a word or part of a word.
+
+00:00:33.481 --> 00:00:37.401
+You pay for the tokens you send, and for the tokens the model writes.
+
+00:00:37.721 --> 00:00:40.731
+Prices change, so always check the pricing page.
+
+00:00:42.001 --> 00:00:49.133
+The model sees only what is on its desk, called the context window.
+
+00:00:49.453 --> 00:00:54.084
+It forgets you after each call, so your program sends the old messages again.
+
+00:00:55.354 --> 00:01:00.313
+Sometimes it invents a fact and sounds very sure. This is a hallucination.
+
+00:01:00.633 --> 00:01:06.193
+Give it the facts, let it say I do not know, and check important answers.
+
+00:01:07.463 --> 00:01:09.866
+You make one call and choose a model.
+
+00:01:10.186 --> 00:01:12.528
+Max tokens is the most it may write.
+
+00:01:12.848 --> 00:01:15.410
+System holds your house rules for the helper.
+
+00:01:15.730 --> 00:01:20.073
+Messages holds the conversation, and user means the person asking.
+
+00:01:21.343 --> 00:01:25.549
+The reply is a list of blocks, so go through them one by one.
+
+00:01:25.869 --> 00:01:31.164
+Print only the text blocks, because the model may also send thinking blocks.
+
+00:01:32.434 --> 00:01:35.830
+Keep your secret key in the .env file, away from Git.
+
+00:01:36.150 --> 00:01:40.980
+If it sits in your code, it could end up online, and strangers could spend your money.
+
+00:01:42.250 --> 00:01:46.617
+A language model guesses the next token, again and again.
+
+00:01:46.937 --> 00:01:52.968
+It has no memory, so you send the history each time.
+
+00:01:53.288 --> 00:02:00.088
+Check its facts, watch the cost, and guard your key.

@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:04.044
+Meera and Ravi both need the same bill sum at Chai Corner.
+
+00:00:04.364 --> 00:00:14.104
+If they copy the code, one day the two copies will not match.
+
+00:00:15.374 --> 00:00:19.118
+Writing a function is like teaching Ravi a recipe, once.
+
+00:00:19.438 --> 00:00:21.735
+Calling it is like asking him for a cup of chai.
+
+00:00:22.055 --> 00:00:24.742
+What he hands back to you is the return value.
+
+00:00:26.012 --> 00:00:31.111
+The word def starts a function, and its name is bill.
+
+00:00:31.431 --> 00:00:34.588
+In the brackets are the values it needs, cups and price.
+
+00:00:34.908 --> 00:00:37.178
+The return line sends the answer back.
+
+00:00:37.498 --> 00:00:41.197
+Here we call it with three cups at fifteen rupees each.
+
+00:00:41.517 --> 00:00:46.009
+The answer, forty five, is saved in total and then shown.
+
+00:00:47.279 --> 00:00:53.306
+Print only shows the answer, so your code cannot use it later.
+
+00:00:53.626 --> 00:00:58.854
+Return hands the answer to your code, so you can add it, save it or print it.
+
+00:01:00.124 --> 00:01:04.051
+Most cups cost fifteen, so we make that the default price.
+
+00:01:04.371 --> 00:01:07.813
+Now you can leave the price out, and Python uses fifteen.
+
+00:01:08.133 --> 00:01:11.963
+When the price is different, name it in the call, so everyone can read it.
+
+00:01:13.233 --> 00:01:16.359
+Be careful with a list as a default, because Python makes it only once.
+
+00:01:16.679 --> 00:01:20.758
+The first call adds chai to that list.
+
+00:01:21.078 --> 00:01:24.166
+The second call adds samosa to the very same list.
+
+00:01:24.486 --> 00:01:29.312
+To avoid this, use None as the default and make a new list inside.
+
+00:01:30.582 --> 00:01:37.439
+Give each function one clear job and a name that says it.
+
+00:01:37.759 --> 00:01:42.012
+Pass in what it needs, because names made inside stay inside.
+
+00:01:42.332 --> 00:01:46.198
+Add a docstring, a short text that tells others what it does.
+
+00:01:47.468 --> 00:01:52.044
+The word def teaches the steps, and the brackets run them.
+
+00:01:52.364 --> 00:01:59.644
+Return gives a value back, while print only shows it.
+
+00:01:59.964 --> 00:02:03.244
+And never use a list as a default value.

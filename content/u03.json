@@ -1,0 +1,1071 @@
+{
+ "n": 3,
+ "id": "decisions-loops",
+ "stage": 1,
+ "title": "Decisions and loops",
+ "minutes": 70,
+ "idea": "Your program can choose what to do with `if`, and repeat work with `for` and `while`.",
+ "hook": "It is 6 pm at Chai Corner and forty people are waiting. Big orders get a discount, some drinks are sold out, and Meera adds up every bill by hand. The same small choices come up again and again. A program can make those choices and repeat them all evening without getting tired.",
+ "outcomes": [
+  "Ask yes or no questions about values and join them together",
+  "Make a program choose between actions with `if`, `elif`, `else` and `match`",
+  "Repeat work with `for` and `while`, and keep a running total",
+  "Skip an item or stop a loop early"
+ ],
+ "jobskill": "Business rules such as discounts and limits are written as decisions, and most data work runs in loops.",
+ "topics": [
+  {
+   "h": "Compare two values",
+   "plain": "Before a program can choose, it must ask a question. A **comparison** is a question with a yes or no answer. Python gives the answer as `True` or `False`.\n\nTo ask \"are these equal?\", use two equals signs: `==`. One equals sign means something else, as you saw in Unit 2. It sticks a name on a value.\n\nYou can also ask about bigger, smaller and not equal. The table shows all six signs.\n\nText can be compared too, but it must match exactly. `\"Chai\"` and `\"chai\"` are not equal, because of the capital letter.",
+   "like": "A comparison is like the height board at a fair ride. You stand next to it, and the only answers are yes, tall enough, or no.",
+   "table": {
+    "cols": [
+     "Sign",
+     "Question",
+     "Example",
+     "Answer"
+    ],
+    "rows": [
+     [
+      "`==`",
+      "equal?",
+      "`15 == 15`",
+      "`True`"
+     ],
+     [
+      "`!=`",
+      "not equal?",
+      "`15 != 15`",
+      "`False`"
+     ],
+     [
+      "`>`",
+      "more than?",
+      "`20 > 15`",
+      "`True`"
+     ],
+     [
+      "`<`",
+      "less than?",
+      "`20 < 15`",
+      "`False`"
+     ],
+     [
+      "`>=`",
+      "that or more?",
+      "`15 >= 15`",
+      "`True`"
+     ],
+     [
+      "`<=`",
+      "that or less?",
+      "`20 <= 15`",
+      "`False`"
+     ]
+    ]
+   },
+   "code": [
+    {
+     "title": "Questions about an order",
+     "src": "total = 240\ndrink = \"Chai\"\n\nprint(total >= 200)\nprint(total == 200)\nprint(drink == \"chai\")\nprint(drink.lower() == \"chai\")",
+     "run": true,
+     "say": "The first two lines ask about a number. The third is `False` because of the capital C. Making the text small first fixes that.",
+     "lang": "python",
+     "out": "True\nFalse\nFalse\nTrue"
+    }
+   ],
+   "trap": {
+    "bad": "if total = 200:",
+    "good": "if total == 200:",
+    "why": "One `=` sets a value and two `==` ask a question. Python stops the first version with a `SyntaxError`."
+   },
+   "points": [
+    "`\"chai\" in \"ginger chai\"` asks if the first text is inside the second. The answer is `True`."
+   ]
+  },
+  {
+   "h": "if, elif, else: choose a path",
+   "plain": "`if` runs some lines only when a question is true. Write `if`, the question, and a colon `:`. The lines that belong to it start with four spaces. This push to the right is called **indentation**. It shows Python what is inside the `if`.\n\nAdd `else:` for \"in every other case\". Add `elif` between them, short for \"else if\", to ask another question.\n\nPython checks from the top. It runs the **first** part that is true and skips the rest. So the order matters: ask about 500 before you ask about 200.",
+   "like": "It is like a road that splits. You read the signs one by one and take the first road that fits. You do not come back to try the others.",
+   "code": [
+    {
+     "title": "Discount on big orders",
+     "src": "total = 240\n\nif total >= 500:\n    discount = 50\nelif total >= 200:\n    discount = 20\nelse:\n    discount = 0\n\nprint(f\"Discount: {discount}\")\nprint(f\"To pay: {total - discount}\")",
+     "run": true,
+     "say": "240 is not 500 or more, so Python tries the next question. 240 is 200 or more, so the discount is 20 and `else` is skipped. The last two lines are not indented, so they always run.",
+     "lang": "python",
+     "out": "Discount: 20\nTo pay: 220"
+    }
+   ],
+   "diagram": {
+    "title": "Which discount?",
+    "caption": "Python takes the first yes and ignores everything after it.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Total: 240",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "500 or more?",
+      "k": "decision"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "50 off",
+      "k": "step"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "200 or more?",
+      "k": "decision"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 2,
+      "t": "20 off",
+      "k": "step",
+      "s": "240 lands here"
+     },
+     {
+      "id": "f",
+      "c": 0,
+      "r": 3,
+      "t": "No discount",
+      "k": "step",
+      "s": "the else part"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "yes"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "no"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "yes"
+     },
+     {
+      "f": "d",
+      "t": "f",
+      "l": "no"
+     }
+    ]
+   },
+   "trap": {
+    "bad": "if total >= 200:\nprint(\"Discount!\")",
+    "good": "if total >= 200:\n    print(\"Discount!\")",
+    "why": "The line inside the `if` needs four spaces. Without them you get an `IndentationError`."
+   },
+   "points": [
+    "`elif` and `else` are optional. You can use `if` on its own.",
+    "You can have many `elif` parts, but only one `else`, at the end."
+   ]
+  },
+  {
+   "h": "and, or, not",
+   "plain": "Sometimes one question is not enough. Join questions with small words.\n\n`and` is true only when both sides are true. `or` is true when at least one side is true. `not` flips the answer.\n\nPython can also use a plain value as a yes or no answer. Empty text `\"\"`, the number `0` and `None` count as false. Almost everything else counts as true. This idea is called **truthiness**. So `if name:` simply means \"if there is some text in name\".",
+   "like": "To serve chai you need milk and tea leaves. To take payment you need cash or a phone. One missing item stops the first, but not the second.",
+   "code": [
+    {
+     "title": "Can we serve?",
+     "src": "has_milk = True\nhas_tea = False\nprint(has_milk and has_tea)\nprint(has_milk or has_tea)\nprint(not has_tea)",
+     "run": true,
+     "say": "`and` fails because tea is missing. `or` is happy with one of the two. `not` turns `False` into `True`.",
+     "lang": "python",
+     "out": "False\nTrue\nTrue"
+    },
+    {
+     "title": "Empty text counts as false",
+     "src": "name = \"\"\nif name:\n    print(f\"Chai for {name}\")\nelse:\n    print(\"Please write a name\")",
+     "run": true,
+     "say": "`name` is empty, so it counts as false and the `else` part runs.",
+     "lang": "python",
+     "out": "Please write a name"
+    }
+   ],
+   "trap": {
+    "bad": "if drink == \"chai\" or \"tea\":",
+    "good": "if drink == \"chai\" or drink == \"tea\":",
+    "why": "In the first version, `\"tea\"` stands alone. It is not empty, so it always counts as true, for every drink."
+   },
+   "points": [
+    "`7 <= hour < 21` checks both ends at once: from 7 up to, but not including, 21.",
+    "`\"0\"` in quotes is text and not empty, so it counts as true."
+   ]
+  },
+  {
+   "h": "match: pick from a list of choices",
+   "plain": "When you compare one value with many fixed choices, a long chain of `elif` gets tiring to read. `match` is a neater way to write it.\n\nPut the value after `match`. Then write one `case` for each choice. Python runs the first case that fits and skips the rest.\n\nThe sign `|` means \"or\" inside a case. The last case, `case _:`, means \"anything else\". It works like `else`.\n\nUse `if` for ranges such as \"200 or more\". Use `match` for exact choices such as sizes or menu options. `if` could do this job too.",
+   "like": "It is like the buttons in a lift. You press one floor, the lift goes there, and it does not check the other buttons.",
+   "code": [
+    {
+     "title": "Price by cup size",
+     "src": "size = \"regular\"\n\nmatch size:\n    case \"small\":\n        price = 10\n    case \"medium\" | \"regular\":\n        price = 15\n    case \"large\":\n        price = 20\n    case _:\n        price = 0\n\nprint(price)",
+     "run": true,
+     "say": "`\"regular\"` fits the second case, so the price is 15. If someone typed \"huge\", the last case would give 0.",
+     "lang": "python",
+     "out": "15"
+    }
+   ]
+  },
+  {
+   "h": "for: repeat for each item",
+   "plain": "A **loop** runs the same lines again and again. A `for` loop goes through a group of items and runs the lines once for each one.\n\nHere the group is a **list**: several values in square brackets, with commas between them. Unit 5 covers lists fully. In `for drink in drinks:`, the name `drink` holds the current item. It moves to the next item each time round.\n\nIf you only want to repeat a number of times, use `range`. `range(3)` gives 0, 1, 2. `range(1, 4)` gives 1, 2, 3. The end number is never included, just as with slices.",
+   "like": "It is like serving a queue. You do the same steps for each person, and you stop when nobody is left.",
+   "code": [
+    {
+     "title": "Go through the menu",
+     "src": "drinks = [\"masala chai\", \"ginger chai\", \"lemon tea\"]\nfor drink in drinks:\n    print(drink.title())\nprint(\"End of menu\")",
+     "run": true,
+     "say": "The indented line runs three times, once for each drink. The last line is not indented, so it runs once, after the loop.",
+     "lang": "python",
+     "out": "Masala Chai\nGinger Chai\nLemon Tea\nEnd of menu"
+    },
+    {
+     "title": "Count with range",
+     "src": "for cups in range(1, 4):\n    print(\"Cups:\", cups, \"Price:\", cups * 15)",
+     "run": true,
+     "say": "`cups` is 1, then 2, then 3. It never becomes 4.",
+     "lang": "python",
+     "out": "Cups: 1 Price: 15\nCups: 2 Price: 30\nCups: 3 Price: 45"
+    }
+   ],
+   "diagram": {
+    "title": "How a for loop moves",
+    "caption": "The block runs once per item, then Python goes on to the lines below.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "List of drinks",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Any item left?",
+      "k": "decision"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "Lines below loop",
+      "k": "out",
+      "s": "loop is done"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Take next item",
+      "k": "step",
+      "s": "name: drink"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 3,
+      "t": "Run the block",
+      "k": "step",
+      "s": "the indented lines"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "no"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "yes"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "b",
+      "l": "again",
+      "back": true
+     }
+    ]
+   },
+   "points": [
+    "A `for` loop works on text too, one character at a time.",
+    "`range(0, 10, 2)` counts in steps of two: 0, 2, 4, 6, 8."
+   ]
+  },
+  {
+   "h": "Add up and number the items",
+   "plain": "Two loop patterns come up in almost every program.\n\nThe first is a **running total**. Start a variable at 0 before the loop. Inside the loop, add each item to it. After the loop, it holds the sum. `total += sale` is a short way to write `total = total + sale`.\n\nThe second is numbering items. `enumerate(...)` gives you two things each time: a number and the item. It normally counts from 0. For people, add `start=1`, because nobody calls the first drink \"number zero\".",
+   "like": "A running total is like dropping coins into an empty box as you sell. You start with nothing, and the box holds the day's sum at the end.",
+   "code": [
+    {
+     "title": "Today's takings",
+     "src": "sales = [30, 45, 20]\ntotal = 0\nfor sale in sales:\n    total += sale\nprint(\"Total:\", total)",
+     "run": true,
+     "say": "`total` goes 0, 30, 75, 95. The `print` is outside the loop, so it shows only the final sum.",
+     "lang": "python",
+     "out": "Total: 95"
+    },
+    {
+     "title": "A numbered menu",
+     "src": "drinks = [\"Masala chai\", \"Ginger chai\"]\nfor number, drink in enumerate(drinks, start=1):\n    print(f\"{number}. {drink}\")",
+     "run": true,
+     "say": "Each time round, `number` gets the count and `drink` gets the item.",
+     "lang": "python",
+     "out": "1. Masala chai\n2. Ginger chai"
+    }
+   ],
+   "trap": {
+    "bad": "for sale in sales:\n    total = 0\n    total += sale",
+    "good": "total = 0\nfor sale in sales:\n    total += sale",
+    "why": "In the first version the total goes back to 0 every time round. Only the last sale is left at the end."
+   }
+  },
+  {
+   "h": "while: repeat until something changes",
+   "plain": "A `for` loop knows its items in advance. Sometimes you do not know how many rounds you need. Then use `while`.\n\n`while` asks a question first. If the answer is true, it runs the indented lines and asks again. It stops when the answer is false.\n\nSo something inside the loop must change the answer. If nothing does, the loop never ends. This is an **infinite loop**. To stop one in a terminal, hold Ctrl and press C.\n\nPick `for` when you have a group of items. Pick `while` when you wait for a change.",
+   "like": "Heating milk is a `while` loop. While it is not boiling, keep stirring and look again. You do not know the number of stirs before you start.",
+   "code": [
+    {
+     "title": "Sell until the flask is empty",
+     "src": "cups_left = 3\nwhile cups_left > 0:\n    print(\"Cups left:\", cups_left)\n    cups_left -= 1\nprint(\"Flask is empty\")",
+     "run": true,
+     "say": "Each round sells one cup, and `cups_left -= 1` takes it away. When it reaches 0, the question is false and the loop ends.",
+     "lang": "python",
+     "out": "Cups left: 3\nCups left: 2\nCups left: 1\nFlask is empty"
+    }
+   ],
+   "trap": {
+    "bad": "while cups_left > 0:\n    print(\"Sold one\")",
+    "good": "while cups_left > 0:\n    print(\"Sold one\")\n    cups_left -= 1",
+    "why": "In the first version `cups_left` never changes, so the loop runs for ever."
+   },
+   "diagram": {
+    "title": "The while loop",
+    "caption": "The question is asked again before every round.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "cups_left = 3",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "More than 0?",
+      "k": "decision"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "Loop ends",
+      "k": "out"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Sell one cup",
+      "k": "step"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 3,
+      "t": "Take 1 away",
+      "k": "step",
+      "s": "this ends the loop"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "no"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "yes"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "b",
+      "l": "ask again",
+      "back": true
+     }
+    ]
+   }
+  },
+  {
+   "h": "break and continue",
+   "plain": "Two words give you more control inside a loop.\n\n`break` ends the whole loop at once. Python jumps to the first line after the loop. Use it when you have found what you need, or when it is time to stop.\n\n`continue` ends only this round. Python skips the rest of the block and goes to the next item. Use it to pass over items you do not want.\n\nBoth work in `for` and `while` loops. They usually sit inside an `if`, because you want them only in some cases.",
+   "like": "You are checking a basket of tomatoes. `continue` is putting one bad tomato aside and picking up the next. `break` is closing the basket and going home.",
+   "code": [
+    {
+     "title": "Skip blanks, stop at closing time",
+     "src": "orders = [\"chai\", \"\", \"coffee\", \"stop\", \"lemon tea\"]\nfor order in orders:\n    if order == \"\":\n        continue\n    if order == \"stop\":\n        break\n    print(\"Make\", order)\nprint(\"Stall closed\")",
+     "run": true,
+     "say": "The blank order is skipped, and the loop goes on. At `\"stop\"` the loop ends, so lemon tea is never made.",
+     "lang": "python",
+     "out": "Make chai\nMake coffee\nStall closed"
+    }
+   ],
+   "diagram": {
+    "title": "One round of the loop",
+    "caption": "continue goes to the next item, and break leaves the loop.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Next order",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Is it blank?",
+      "k": "decision"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "continue",
+      "k": "note",
+      "s": "go to next order"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Is it \"stop\"?",
+      "k": "decision"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 2,
+      "t": "break",
+      "k": "out",
+      "s": "leave the loop"
+     },
+     {
+      "id": "f",
+      "c": 0,
+      "r": 3,
+      "t": "Make the drink",
+      "k": "step"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "yes"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "no"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "yes"
+     },
+     {
+      "f": "d",
+      "t": "f",
+      "l": "no"
+     },
+     {
+      "f": "f",
+      "t": "a",
+      "l": "again",
+      "back": true
+     }
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "Decisions",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Compare -> True / False"
+    },
+    {
+     "t": "code",
+     "x": "==  !=  <  >  <=  >="
+    },
+    {
+     "t": "box",
+     "x": "one = sets a value, two = ask a question"
+    },
+    {
+     "t": "h",
+     "x": "if / elif / else"
+    },
+    {
+     "t": "code",
+     "x": "if total >= 500:\n    discount = 50\nelif total >= 200:\n    discount = 20\nelse:\n    discount = 0"
+    },
+    {
+     "t": "li",
+     "x": [
+      "colon at the end, then 4 spaces",
+      "==first true part wins==, rest skipped",
+      "biggest limit on top (500, then 200)"
+     ]
+    },
+    {
+     "t": "dia",
+     "d": {
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "total",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "200 or more?",
+        "k": "decision"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "20 off",
+        "k": "out"
+       },
+       {
+        "id": "d",
+        "c": 2,
+        "r": 1,
+        "t": "no discount",
+        "k": "out"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c",
+        "l": "yes"
+       },
+       {
+        "f": "b",
+        "t": "d",
+        "l": "no"
+       }
+      ]
+     }
+    },
+    {
+     "t": "p",
+     "x": "and = both, or = at least one, not = flip"
+    },
+    {
+     "t": "trick",
+     "x": "Counts as False: 0, \"\", None, empty things"
+    }
+   ]
+  },
+  {
+   "title": "Loops",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "for -> have a group of items"
+    },
+    {
+     "t": "code",
+     "x": "for drink in drinks:\n    print(drink)\nfor n in range(1, 4):  # 1 2 3"
+    },
+    {
+     "t": "h",
+     "x": "Running total"
+    },
+    {
+     "t": "code",
+     "x": "total = 0          # BEFORE loop\nfor sale in sales:\n    total += sale"
+    },
+    {
+     "t": "h",
+     "x": "while -> wait for a change"
+    },
+    {
+     "t": "code",
+     "x": "while cups > 0:\n    cups -= 1      # must change!"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "Word",
+      "Does"
+     ],
+     "rows": [
+      [
+       "break",
+       "leave the loop"
+      ],
+      [
+       "continue",
+       "skip to next item"
+      ],
+      [
+       "enumerate",
+       "number + item"
+      ]
+     ]
+    },
+    {
+     "t": "box",
+     "x": "range stops ==before== the end number"
+    },
+    {
+     "t": "p",
+     "x": "stuck in a loop? Ctrl + C"
+    },
+    {
+     "t": "trick",
+     "x": "For = Fixed group. While = Wait."
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "The discount rule",
+   "level": "easy",
+   "task": "Finish `discount(total)`. An order of 500 rupees or more gets 50 off. An order of 200 or more gets 20 off. Smaller orders get 0.\n\nPut the answer in `off`. As in Unit 2, the app fills in `total`, and the `return` line hands your answer back.",
+   "starter": "def discount(total):\n    # TODO: choose 50, 20 or 0\n    off = 0\n    return off\n\nprint(discount(240))",
+   "hint": "Order matters. Which question should Python ask first?",
+   "solution": "def discount(total):\n    if total >= 500:\n        off = 50\n    elif total >= 200:\n        off = 20\n    else:\n        off = 0\n    return off\n\nprint(discount(240))",
+   "tests": "assert discount(240) == 20, f\"240 rupees should get 20 off, you gave {discount(240)}\"\nassert discount(800) == 50, f\"800 rupees should get 50 off, you gave {discount(800)}\"\nassert discount(500) == 50, f\"Exactly 500 should get 50 off, you gave {discount(500)}\"\nassert discount(200) == 20, f\"Exactly 200 should get 20 off, you gave {discount(200)}\"\nassert discount(199) == 0, f\"199 rupees should get 0 off, you gave {discount(199)}\""
+  },
+  {
+   "title": "Add up the day",
+   "level": "medium",
+   "task": "Finish `day_total(sales)`. `sales` is a list of numbers, such as `[30, -5, 45]`. Add them up, but skip any number below 0, because that is a typing mistake.\n\nFor that example, `total` must be 75.",
+   "starter": "def day_total(sales):\n    total = 0\n    # TODO: loop over sales and add the good ones\n    return total\n\nprint(day_total([30, -5, 45]))",
+   "hint": "You need a running total, plus one question inside the loop. Keep `return` outside the loop.",
+   "solution": "def day_total(sales):\n    total = 0\n    for sale in sales:\n        if sale < 0:\n            continue\n        total += sale\n    return total\n\nprint(day_total([30, -5, 45]))",
+   "tests": "_a = day_total([30, -5, 45])\nassert _a == 75, f\"[30, -5, 45] should give 75, you gave {_a}\"\n_b = day_total([-1, 10, 10, 10])\nassert _b == 30, f\"A mistake at the start should only be skipped. Expected 30, you gave {_b}\"\n_c = day_total([])\nassert _c == 0, f\"No sales should give 0, you gave {_c}\""
+  },
+  {
+   "title": "When do we reach the goal?",
+   "level": "stretch",
+   "task": "Finish `customers_to_goal(sales, goal)`. Each number in `sales` is what one customer paid, in order. Find how many customers it takes for the takings to reach `goal` or more.\n\nFor sales `[30, 45, 60, 20]` and goal 100, `answer` must be 3. If the goal is never reached, it must be 0.",
+   "starter": "def customers_to_goal(sales, goal):\n    answer = 0\n    # TODO: add up the sales and note when the goal is reached\n    return answer\n\nprint(customers_to_goal([30, 45, 60, 20], 100))",
+   "hint": "You need two things at once: a running total and the customer's number. Once you have the answer, there is no reason to keep looping.",
+   "solution": "def customers_to_goal(sales, goal):\n    answer = 0\n    total = 0\n    for number, sale in enumerate(sales, start=1):\n        total += sale\n        if total >= goal:\n            answer = number\n            break\n    return answer\n\nprint(customers_to_goal([30, 45, 60, 20], 100))",
+   "tests": "_a = customers_to_goal([30, 45, 60, 20], 100)\nassert _a == 3, f\"30, 45, 60 passes 100 at customer 3, you gave {_a}\"\n_b = customers_to_goal([50, 50, 10], 100)\nassert _b == 2, f\"Exactly 100 counts as reached, so expected 2, you gave {_b}\"\n_c = customers_to_goal([10, 20], 100)\nassert _c == 0, f\"The goal is never reached, so expected 0, you gave {_c}\""
+  }
+ ],
+ "project": {
+  "title": "The evening counter",
+  "brief": "Write a program that takes orders until Meera closes the stall. It checks each order, works out the price and the discount, and shows the day's takings at the end.",
+  "steps": [
+   "Use `while True:` to keep asking for a drink with `input()`.",
+   "If the person types stop, leave the loop with `break`.",
+   "Use `match` to find the price of each drink. For an unknown drink, show a message and use `continue`.",
+   "Ask for the number of cups, then work out the bill and its discount with `if`.",
+   "Keep a running total and a count of orders.",
+   "After the loop, show both numbers with f-strings."
+  ],
+  "done": [
+   "Typing stop ends the program and shows the takings.",
+   "An unknown drink shows a message and does not change the total.",
+   "A bill of exactly 200 rupees gets the 20 rupee discount."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "`total = 600`. The code says: `if total >= 200:` print 20, then `elif total >= 500:` print 50. What is shown?",
+   "o": [
+    "50",
+    "20 and then 50",
+    "20",
+    "Nothing"
+   ],
+   "a": 2,
+   "why": "The first true part wins, so Python never asks the second question."
+  },
+  {
+   "q": "Which numbers does `range(2, 5)` give?",
+   "o": [
+    "2, 3, 4",
+    "2, 3, 4, 5",
+    "0, 1, 2, 3, 4",
+    "3, 4, 5"
+   ],
+   "a": 0,
+   "why": "`range` starts at the first number and stops before the end number."
+  },
+  {
+   "q": "What does `continue` do inside a loop?",
+   "o": [
+    "Ends the whole loop",
+    "Runs the same item again",
+    "Pauses the program",
+    "Skips to the next item"
+   ],
+   "a": 3,
+   "why": "`continue` ends only the current round, and the loop goes on with the next item."
+  },
+  {
+   "q": "Which of these counts as true in an `if`?",
+   "o": [
+    "`0`",
+    "`\"0\"`",
+    "`\"\"`",
+    "`None`"
+   ],
+   "a": 1,
+   "why": "`\"0\"` is text with one character in it, so it is not empty."
+  },
+  {
+   "q": "`cups = 2`, then `while cups > 0:` with only `print(cups)` inside. What happens?",
+   "o": [
+    "It shows 2 and stops",
+    "It shows 2, 1 and stops",
+    "It shows 2 for ever",
+    "It shows nothing"
+   ],
+   "a": 2,
+   "why": "Nothing inside the loop changes `cups`, so the question stays true."
+  },
+  {
+   "q": "You have a list of 50 orders and want to print each one. What fits best?",
+   "o": [
+    "A `for` loop",
+    "A `while` loop",
+    "A `match`",
+    "50 print lines"
+   ],
+   "a": 0,
+   "why": "You already have the group of items, and that is what `for` is made for."
+  }
+ ],
+ "interview": [
+  {
+   "q": "When do you use a for loop and when a while loop?",
+   "a": "I use for when I have a group of items or a known number of rounds. I use while when I am waiting for a condition to change, such as retrying until something works. With while, I make sure something in the loop can end it."
+  },
+  {
+   "q": "What is truthiness in Python?",
+   "a": "Any value can be used where Python expects true or false. Empty strings, empty lists, zero and None count as false, and most other values count as true. It makes checks short, but I am careful when zero is a valid value."
+  },
+  {
+   "q": "What is the difference between == and is?",
+   "a": "Double equals asks if two values are equal. The word is asks if two names point to the very same object. I use == for normal values, and is mainly for None, as in: if name is None."
+  },
+  {
+   "q": "What is the difference between break and continue?",
+   "a": "Break leaves the loop completely. Continue skips the rest of the current round and moves to the next item. In nested loops, both affect only the inner loop they are written in."
+  }
+ ],
+ "recall": [
+  "`=` sets a value, and `==` asks if two values are equal.",
+  "In `if`, `elif`, `else`, the first true part runs and the rest are skipped.",
+  "`and` needs both sides true, and `or` needs at least one.",
+  "Use `for` when you have items, and `while` when you wait for a change.",
+  "Start a running total at 0 before the loop, not inside it.",
+  "`break` leaves the loop, and `continue` goes to the next item."
+ ],
+ "ai": {
+  "prompt": "I am a beginner learning if, elif, else, for, while, break and continue in Python. Act as a quiz partner. Show me one short loop or decision about a tea stall, under eight lines. Ask me to trace it by writing the value of each variable after every round. Wait for my answer. If I slip, tell me only which round is wrong, and let me redo it. After three correct traces, give me one small program to write on my own.",
+  "check": "Run each loop and add a print inside it to see the real values. Check that the AI's trace matches, especially for the first and last round."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Decisions and loops",
+    "sub": "Let your program choose and repeat",
+    "say": [
+     {
+      "c": "It is evening at Chai Corner, and the queue is long."
+     },
+     {
+      "c": "Meera makes the same small choices again and again, so let us teach a program to do it."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "Choices and queues",
+    "pairs": [
+     [
+      "Fork in the road",
+      "if and else"
+     ],
+     [
+      "Serving a queue",
+      "for loop"
+     ],
+     [
+      "Stir until it boils",
+      "while loop"
+     ]
+    ],
+    "say": [
+     {
+      "c": "An if is like a fork in the road, where you take one path."
+     },
+     {
+      "c": "A for loop is like a queue, with the same steps for each person."
+     },
+     {
+      "c": "A while loop is like stirring milk until it boils."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Choose a discount",
+    "src": "total = 240\nif total >= 500:\n    discount = 50\nelif total >= 200:\n    discount = 20\nelse:\n    discount = 0\nprint(discount)",
+    "hl": [
+     [
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      6,
+      7
+     ]
+    ],
+    "out": "20",
+    "say": [
+     {
+      "c": "This order comes to two hundred and forty rupees."
+     },
+     {
+      "c": "Is it five hundred or more? No, so Python moves on."
+     },
+     {
+      "c": "Is it two hundred or more? Yes, so the discount is twenty."
+     },
+     {
+      "c": "Python takes the first yes, so the else part is skipped."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "Join two questions",
+    "left": {
+     "h": "and",
+     "items": [
+      "Both must be true",
+      "milk and tea leaves"
+     ]
+    },
+    "right": {
+     "h": "or",
+     "items": [
+      "One is enough",
+      "cash or phone"
+     ]
+    },
+    "say": [
+     {
+      "c": "With and, both sides must be true, just as chai needs milk and tea leaves."
+     },
+     {
+      "c": "With or, one side is enough, just as you can pay by cash or phone."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "How a for loop works",
+    "nodes": [
+     {
+      "t": "Next item",
+      "s": "take one from the list"
+     },
+     {
+      "t": "Run the lines",
+      "s": "the indented block"
+     },
+     {
+      "t": "Any left?",
+      "s": "yes: go round again"
+     }
+    ],
+    "loop": true,
+    "say": [
+     {
+      "c": "A for loop takes one item from your list."
+     },
+     {
+      "c": "It runs the indented lines for that item."
+     },
+     {
+      "c": "Then it goes back for the next one, until no items are left in the list."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Add up the sales",
+    "src": "sales = [30, 45, 20]\ntotal = 0\nfor sale in sales:\n    total += sale\nprint(total)",
+    "hl": [
+     [
+      2
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5
+     ]
+    ],
+    "out": "95",
+    "say": [
+     {
+      "c": "Start the total at zero, before the loop begins."
+     },
+     {
+      "c": "Each time round, the next sale is added to the total."
+     },
+     {
+      "c": "After the loop, the total is ninety five rupees."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Take control of a loop",
+    "items": [
+     "break: leave the loop now",
+     "continue: skip to the next item",
+     "while: change something, or it never ends"
+    ],
+    "say": [
+     {
+      "c": "Use break to leave a loop at once, such as at closing time."
+     },
+     {
+      "c": "Use continue to skip one item and carry on with the next."
+     },
+     {
+      "c": "In a while loop, something must change, or it will run for ever."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "The first true part wins",
+     "for: you have a group of items",
+     "while: you wait for a change"
+    ],
+    "say": [
+     {
+      "c": "In a chain of choices, the first true part wins."
+     },
+     {
+      "c": "Use for when you have a group of items to go through."
+     },
+     {
+      "c": "Use while when you are waiting for something to change."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Python tutorial: control flow",
+   "u": "https://docs.python.org/3/tutorial/controlflow.html"
+  },
+  {
+   "t": "What counts as true or false",
+   "u": "https://docs.python.org/3/library/stdtypes.html#truth-value-testing"
+  },
+  {
+   "t": "enumerate and range",
+   "u": "https://docs.python.org/3/library/functions.html#enumerate"
+  }
+ ]
+}

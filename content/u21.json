@@ -1,0 +1,1053 @@
+{
+ "n": 21,
+ "id": "rag",
+ "stage": 4,
+ "title": "RAG: answer from your documents",
+ "minutes": 80,
+ "idea": "Find the right pieces of your own documents first, then ask the model to answer using only those pieces.",
+ "hook": "A customer asks the Chai Corner helper, 'Can I get a refund tomorrow?' The helper says yes, very politely. The real rule in Meera's handbook says refunds are same day only. The model never saw the handbook, so it guessed.",
+ "outcomes": [
+  "Explain RAG in two sentences, with an everyday example",
+  "Cut documents into chunks and compare them with cosine similarity",
+  "Build a retrieve-then-generate flow that shows its sources",
+  "Tell a search problem from a model problem"
+ ],
+ "jobskill": "Many companies want a chat helper over their own manuals, policies or support tickets, and RAG is a very common way to build it.",
+ "topics": [
+  {
+   "h": "Why RAG exists",
+   "plain": "A language model learned from text written before a certain date. It has never seen Meera's price list or refund rule. Ask about them and it may say it does not know, or it may guess and sound sure.\n\n**RAG** fixes this. The letters mean **retrieval-augmented generation**. In plain words: first find the right notes, then let the model write the answer using them. The model is not trained again. You simply put the right page in front of it, each time it is asked.",
+   "like": "It is an open-book exam. The student is clever, but you still hand over the textbook opened at the right page.",
+   "code": [
+    {
+     "title": "Put the notes inside the prompt",
+     "src": "def build_prompt(question, notes):\n    listed = \"\\n\".join(f\"- {note}\" for note in notes)\n    return (\n        \"Answer only from the notes below.\\n\"\n        \"If the notes do not have the answer, say so.\\n\\n\"\n        f\"Notes:\\n{listed}\\n\\n\"\n        f\"Question: {question}\"\n    )\n\nnotes = [\"On Sundays Chai Corner closes at 9 pm.\"]\nprint(build_prompt(\"When do you close on Sunday?\", notes))",
+     "out": "Answer only from the notes below.\nIf the notes do not have the answer, say so.\n\nNotes:\n- On Sundays Chai Corner closes at 9 pm.\n\nQuestion: When do you close on Sunday?",
+     "run": true,
+     "say": "The function glues the notes and the question into one prompt. The first two lines tell the model to stay inside the notes. Here we typed the note ourselves; the rest of this unit finds it automatically.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "New price list? Update the notes. No model training needed.",
+    "The user can be shown which note was used.",
+    "If the wrong note is found, the answer will be wrong too."
+   ],
+   "diagram": {
+    "title": "RAG in one picture",
+    "caption": "The model comes last. Everything before it is ordinary searching.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "q",
+      "c": 0,
+      "r": 0,
+      "t": "Question",
+      "s": "When do you close?",
+      "k": "start"
+     },
+     {
+      "id": "f",
+      "c": 0,
+      "r": 1,
+      "t": "Find notes",
+      "s": "search your documents",
+      "k": "step"
+     },
+     {
+      "id": "p",
+      "c": 0,
+      "r": 2,
+      "t": "Build prompt",
+      "s": "notes + question",
+      "k": "step"
+     },
+     {
+      "id": "m",
+      "c": 0,
+      "r": 3,
+      "t": "Model writes",
+      "s": "uses only the notes",
+      "k": "step"
+     },
+     {
+      "id": "a",
+      "c": 0,
+      "r": 4,
+      "t": "Answer + source",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "q",
+      "t": "f"
+     },
+     {
+      "f": "f",
+      "t": "p",
+      "l": "best few"
+     },
+     {
+      "f": "p",
+      "t": "m"
+     },
+     {
+      "f": "m",
+      "t": "a"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Chunking: cut documents into pieces",
+   "plain": "Meera's staff handbook is 40 pages long. Sending all of it with every question is slow and costly, and the useful line is buried. So we cut documents into small pieces called **chunks**.\n\nA chunk should hold one complete idea, such as one rule or one short section. Too small, and it loses its meaning. Too big, and it mixes many topics.\n\nWe often repeat a few words between neighbouring chunks. This is called **overlap**. It helps when a sentence falls across a cut.",
+   "like": "Think of recipe cards. One card per recipe is easy to find. The whole cookbook on one card is not, and half a recipe per card is useless.",
+   "code": [
+    {
+     "title": "Cut text into overlapping chunks",
+     "src": "def chunk_words(text, size=8, overlap=2):\n    if not 0 <= overlap < size:\n        raise ValueError(\"overlap must be smaller than size\")\n    words = text.split()\n    chunks = []\n    start = 0\n    while start < len(words):\n        chunks.append(\" \".join(words[start:start + size]))\n        if start + size >= len(words):\n            break\n        start += size - overlap\n    return chunks\n\nrule = (\"Refunds are given the same day only. Bring the bill \"\n        \"to the counter and ask for Meera.\")\nfor chunk in chunk_words(rule):\n    print(chunk)",
+     "out": "Refunds are given the same day only. Bring\nonly. Bring the bill to the counter and\ncounter and ask for Meera.",
+     "run": true,
+     "say": "Each chunk takes 8 words, then the window moves on by 6, so 2 words repeat. Real chunks are bigger, often a few hundred words. Cutting at headings or paragraphs usually works better than counting words.",
+     "lang": "python"
+    }
+   ],
+   "trap": {
+    "bad": "chunks = [whole_handbook]",
+    "good": "chunks = [{\"text\": rule,\n           \"source\": \"handbook.md, Refunds\"}]",
+    "why": "One giant chunk matches everything a little and nothing well. Keep chunks small, and always store where each one came from."
+   }
+  },
+  {
+   "h": "Embeddings and cosine similarity",
+   "plain": "How does a computer know that 'money back' and 'refund' are close in meaning? An **embedding model** turns a piece of text into a list of numbers. Texts with similar meaning get similar lists. Such a list is called a **vector**.\n\nTo compare two vectors we use **cosine similarity**. Picture each vector as an arrow. Arrows pointing the same way score close to 1. Arrows at a right angle score 0. Real vectors have hundreds of numbers, but the sum is the same as with two.",
+   "like": "On a map, shops in the same lane have nearly the same position. Embeddings give sentences a position, and neighbours mean similar things.",
+   "code": [
+    {
+     "title": "Cosine similarity by hand",
+     "src": "import math\n\ndef cosine(a, b):\n    dot = sum(x * y for x, y in zip(a, b, strict=True))\n    size_a = math.sqrt(sum(x * x for x in a))\n    size_b = math.sqrt(sum(y * y for y in b))\n    return dot / (size_a * size_b)\n\n# made-up scores: [about money, about time, about food]\nquestion = [0.9, 0.1, 0.0]      # \"Can I get my money back?\"\nchunks = {\n    \"Refunds are same day only\": [0.8, 0.3, 0.0],\n    \"We close at 9 pm\":          [0.0, 1.0, 0.1],\n    \"Masala chai has ginger\":    [0.1, 0.0, 0.9],\n}\nfor text, vector in chunks.items():\n    print(f\"{cosine(question, vector):.2f}  {text}\")",
+     "out": "0.97  Refunds are same day only\n0.11  We close at 9 pm\n0.11  Masala chai has ginger",
+     "run": true,
+     "say": "We made up three-number vectors so you can see the idea. The refund note wins, although the question never says 'refund'. A real embedding model fills in these numbers for you.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Same meaning, near neighbours",
+    "caption": "Both texts go through the same model, then we compare the two vectors.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "q",
+      "c": 0,
+      "r": 0,
+      "t": "Question",
+      "s": "money back?",
+      "k": "start"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 0,
+      "t": "Chunk",
+      "s": "refund rule",
+      "k": "start"
+     },
+     {
+      "id": "v1",
+      "c": 0,
+      "r": 1,
+      "t": "Vector",
+      "s": "0.9, 0.1, 0.0",
+      "k": "step"
+     },
+     {
+      "id": "v2",
+      "c": 1,
+      "r": 1,
+      "t": "Vector",
+      "s": "0.8, 0.3, 0.0",
+      "k": "step"
+     },
+     {
+      "id": "s",
+      "c": 0,
+      "r": 2,
+      "t": "Cosine",
+      "s": "0.97 = very close",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "q",
+      "t": "v1",
+      "l": "embed"
+     },
+     {
+      "f": "c",
+      "t": "v2",
+      "l": "embed"
+     },
+     {
+      "f": "v1",
+      "t": "s"
+     },
+     {
+      "f": "v2",
+      "t": "s"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Getting real embeddings",
+   "plain": "You do not write an embedding model yourself. You pick one of two ways. A free library can run a small model on your own computer. Or you call a company's API, with a key, and pay per token.\n\nTwo rules matter. First, use the **same model** for your chunks and your questions, because each model has its own map. Second, if you change the model, embed every chunk again.\n\nAnthropic, the company behind Claude, has no embedding model of its own. Its docs point to others, such as Voyage AI. Your chat model and your embedding model can come from different companies.",
+   "like": "Two people can only share directions if they hold the same map. Vectors from two different models are two different maps.",
+   "code": [
+    {
+     "title": "Free and local: sentence-transformers",
+     "src": "# uv add sentence-transformers\nfrom sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer(\"all-MiniLM-L6-v2\")\nchunks = [\"Refunds are same day only.\", \"We close at 9 pm.\"]\n\nchunk_vectors = model.encode_document(chunks)\nquestion_vector = model.encode_query(\"Can I get my money back?\")\n\nprint(chunk_vectors.shape)\nscores = model.similarity(question_vector, chunk_vectors)[0]\nbest = int(scores.argmax())\nprint(chunks[best])",
+     "run": false,
+     "say": "The first run downloads the model, then it works offline. The shape says 2 chunks with 384 numbers each. There is one call for documents and one for questions, because some models treat them differently.",
+     "lang": "python",
+     "out": "(2, 384)\nRefunds are same day only."
+    },
+    {
+     "title": "Through an API: Voyage AI",
+     "src": "# uv add voyageai      (needs VOYAGE_API_KEY in your .env)\nimport voyageai\n\nvo = voyageai.Client()\nchunks = [\"Refunds are same day only.\", \"We close at 9 pm.\"]\n\ndocs = vo.embed(chunks, model=\"voyage-4\", input_type=\"document\")\nask = vo.embed([\"Can I get my money back?\"], model=\"voyage-4\",\n               input_type=\"query\")\nprint(len(docs.embeddings), len(ask.embeddings[0]))",
+     "run": false,
+     "say": "The steps are the same: embed the chunks once, then embed each question. `input_type` tells the model which one it is reading.",
+     "lang": "python",
+     "out": "2 1024"
+    }
+   ],
+   "points": [
+    "Embed chunks once and save them. Embed each question when it arrives.",
+    "Longer vectors need more storage. They are not always better."
+   ]
+  },
+  {
+   "h": "Vector stores: pgvector and Chroma",
+   "plain": "Once you have vectors, you must keep them and search them fast. A database that does this is called a **vector store**.\n\nTwo good first choices: **Chroma** is a small Python library, great for learning and small apps. **pgvector** adds vectors to PostgreSQL, so your notes sit beside your orders and users. If the job already uses PostgreSQL, start with pgvector.\n\nWith very many vectors, a special index finds near matches without checking every row. It is fast, but may miss a match now and then. That trade is normal.",
+   "like": "A librarian does not read every book to help you. She walks to the right shelf and checks the few books there.",
+   "code": [
+    {
+     "title": "Chroma: add and search",
+     "src": "# uv add chromadb\nimport chromadb\n\ndb = chromadb.PersistentClient(path=\"chai_db\")\nnotes = db.get_or_create_collection(\"notes\")\n\nnotes.upsert(\n    ids=[\"refund-1\", \"hours-1\"],\n    documents=[\"Refunds are same day only.\", \"We close at 9 pm.\"],\n    metadatas=[{\"source\": \"handbook.md\"}, {\"source\": \"hours.md\"}],\n)\nfound = notes.query(query_texts=[\"money back?\"], n_results=1)\nprint(found[\"documents\"][0])\nprint(found[\"metadatas\"][0])",
+     "run": false,
+     "say": "`upsert` adds a note, or replaces it if the id exists. Chroma embeds the text for you with a small local model, downloaded on first use. Results come as a list per question, so `[0]` means our first question.",
+     "lang": "python",
+     "out": "['Refunds are same day only.']\n[{'source': 'handbook.md'}]"
+    },
+    {
+     "title": "pgvector: the same idea in SQL",
+     "src": "CREATE EXTENSION IF NOT EXISTS vector;\n\nCREATE TABLE notes (\n    id        bigserial PRIMARY KEY,\n    source    text NOT NULL,\n    body      text NOT NULL,\n    embedding vector(384)\n);\n\nCREATE INDEX ON notes USING hnsw (embedding vector_cosine_ops);\n\n-- %s is the question's vector, sent safely from Python\nSELECT source, body\nFROM notes\nORDER BY embedding <=> %s\nLIMIT 3;",
+     "run": false,
+     "say": "`vector(384)` must match the length your embedding model gives. The sign `<=>` means cosine distance, so the smallest value is the closest match. `hnsw` is the fast index. In Python, the small `pgvector` package lets you pass a vector for `%s`.",
+     "lang": "sql"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Store",
+     "Good for",
+     "Note"
+    ],
+    "rows": [
+     [
+      "Chroma",
+      "learning, small apps",
+      "one install and go"
+     ],
+     [
+      "pgvector",
+      "apps already on Postgres",
+      "one database for all"
+     ],
+     [
+      "Plain list",
+      "a few hundred chunks",
+      "check every one"
+     ]
+    ]
+   }
+  },
+  {
+   "h": "Retrieve, then generate",
+   "plain": "Now join the pieces. RAG has two separate jobs.\n\n**Preparing** happens before anyone asks: load documents, cut chunks, embed, save. Run it again when a document changes.\n\n**Answering** happens for every question: embed the question, take the best few chunks, build the prompt, call the model. The number of chunks you take is called **top k**. Start with 3 to 5.\n\nWhen an answer is wrong, first print the chunks that were found. If the right chunk is missing, the search is at fault and a better prompt will not help.",
+   "like": "Preparing is chopping vegetables in the morning. Answering is cooking one plate when the order comes.",
+   "code": [
+    {
+     "title": "The search step, small enough to read",
+     "src": "import math\n\ndef cosine(a, b):\n    dot = sum(x * y for x, y in zip(a, b, strict=True))\n    return dot / (math.hypot(*a) * math.hypot(*b))\n\nstore = [\n    {\"source\": \"rules\", \"text\": \"Refund same day.\", \"vec\": [9, 2]},\n    {\"source\": \"hours\", \"text\": \"Close at 9 pm.\", \"vec\": [1, 9]},\n    {\"source\": \"menu\", \"text\": \"Chai: 15 rupees.\", \"vec\": [6, 1]},\n]\n\ndef top_k(question_vec, store, k=2):\n    ranked = sorted(\n        store,\n        key=lambda c: cosine(question_vec, c[\"vec\"]),\n        reverse=True,\n    )\n    return ranked[:k]\n\nfor chunk in top_k([1, 8], store, k=1):\n    print(chunk[\"source\"], \"->\", chunk[\"text\"])",
+     "out": "hours -> Close at 9 pm.",
+     "run": true,
+     "say": "`math.hypot` gives the length of an arrow in one call. We sort all chunks by similarity and keep the first k. A vector store does this same job, only faster.",
+     "lang": "python"
+    },
+    {
+     "title": "The full answer with Claude",
+     "src": "import anthropic\nimport chromadb\n\ndb = chromadb.PersistentClient(path=\"chai_db\")\nnotes = db.get_or_create_collection(\"notes\")\nclaude = anthropic.Anthropic()  # reads the key from your settings\n\ndef answer(question):\n    found = notes.query(query_texts=[question], n_results=3)\n    context = \"\\n\\n\".join(found[\"documents\"][0])\n    reply = claude.messages.create(\n        model=\"claude-opus-5-6\",\n        max_tokens=2000,\n        system=\"Answer only from the notes. If the answer is \"\n               \"not in them, say you do not know.\",\n        messages=[{\"role\": \"user\", \"content\":\n            f\"<notes>\\n{context}\\n</notes>\\n\\n{question}\"}],\n    )\n    return next(b.text for b in reply.content if b.type == \"text\")\n\nprint(answer(\"Can I get my money back tomorrow?\"))",
+     "run": false,
+     "say": "Three moves: search, join the chunks, call the model. The tags show where the notes start and end. OpenAI, Gemini and others follow the same idea with their own function names.",
+     "lang": "python",
+     "out": "No. Refunds are given on the same day only."
+    }
+   ],
+   "diagram": {
+    "title": "Two jobs, one store",
+    "caption": "Left side runs once per document. Right side runs for every question.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "doc",
+      "c": 0,
+      "r": 0,
+      "t": "Documents",
+      "k": "start"
+     },
+     {
+      "id": "ch",
+      "c": 0,
+      "r": 1,
+      "t": "Chunk + embed",
+      "s": "once",
+      "k": "step"
+     },
+     {
+      "id": "st",
+      "c": 0,
+      "r": 2,
+      "t": "Vector store",
+      "s": "text, vector, source",
+      "k": "store"
+     },
+     {
+      "id": "q",
+      "c": 1,
+      "r": 0,
+      "t": "Question",
+      "k": "start"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 1,
+      "t": "Embed",
+      "s": "same model",
+      "k": "step"
+     },
+     {
+      "id": "t",
+      "c": 1,
+      "r": 2,
+      "t": "Top k chunks",
+      "s": "best 3 to 5",
+      "k": "step"
+     },
+     {
+      "id": "a",
+      "c": 1,
+      "r": 3,
+      "t": "Model answers",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "doc",
+      "t": "ch"
+     },
+     {
+      "f": "ch",
+      "t": "st"
+     },
+     {
+      "f": "q",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "t"
+     },
+     {
+      "f": "st",
+      "t": "t",
+      "l": "search"
+     },
+     {
+      "f": "t",
+      "t": "a"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Citations: show the source",
+   "plain": "An answer with a source can be checked. An answer without one must be trusted blindly. So every good RAG app shows **citations**: which note each claim came from.\n\nYou could ask the model to write the source itself, but it can write a wrong one. Claude's API has a safer way. You send each chunk as a `search_result` block with citations switched on. The reply then carries the source and the exact text used.\n\nA citation proves where words came from. It does not prove the note itself is right or up to date.",
+   "like": "A good student writes the page number beside each answer, so the teacher can turn to it.",
+   "code": [
+    {
+     "title": "Ask Claude for citations",
+     "src": "def as_block(chunk):\n    return {\n        \"type\": \"search_result\",\n        \"source\": chunk[\"source\"],\n        \"title\": chunk[\"title\"],\n        \"content\": [{\"type\": \"text\", \"text\": chunk[\"text\"]}],\n        \"citations\": {\"enabled\": True},\n    }\n\nreply = client.messages.create(\n    model=\"claude-opus-5-6\",\n    max_tokens=2000,\n    messages=[{\"role\": \"user\", \"content\": [\n        *[as_block(c) for c in chunks],\n        {\"type\": \"text\", \"text\": \"Can I get a refund tomorrow?\"},\n    ]}],\n)\nfor block in reply.content:\n    if block.type == \"text\":\n        print(block.text)\n        for cite in block.citations or []:\n            print(\"  source:\", cite.source)",
+     "run": false,
+     "say": "`client` and `chunks` come from the earlier steps. Each chunk becomes one block with its source and title. The reply comes in pieces, and each piece lists what it used.",
+     "lang": "python",
+     "out": "No, refunds are given on the same day only.\n  source: handbook.md"
+    }
+   ],
+   "trap": {
+    "bad": "answer = ask(question)\nshow(answer)",
+    "good": "if not chunks:\n    show(\"I do not know.\")\nelse:\n    show(answer, sources)",
+    "why": "A vector search always returns its nearest chunks, even useless ones. Drop weak matches with a minimum score first. If none are left, 'I do not know' is the correct answer."
+   }
+  },
+  {
+   "h": "Better search: hybrid and reranking",
+   "plain": "Searching by meaning has a weak spot: exact codes and names. A customer types 'order CC-1042'. Meaning does not help there, but plain word matching does. **Hybrid search** runs both searches and joins the two lists.\n\n**Reranking** is a second, more careful look. First fetch about 20 chunks quickly. Then a reranker model reads the question together with each chunk and scores the pair. Keep the best few.\n\nAdd these only when tests show that search is missing things. Each one adds time and cost.",
+   "like": "Hiring works this way. A quick look at 200 CVs gives you 20. Then you interview those 20 properly.",
+   "code": [
+    {
+     "title": "Join two ranked lists",
+     "src": "def fuse(*rankings, k=60):\n    scores = {}\n    for ranking in rankings:\n        for place, doc in enumerate(ranking, start=1):\n            scores[doc] = scores.get(doc, 0) + 1 / (k + place)\n    return sorted(scores, key=scores.get, reverse=True)\n\nby_meaning = [\"refund-rule\", \"opening-hours\", \"order-1042\"]\nby_words   = [\"order-1042\", \"refund-rule\"]\n\nprint(fuse(by_meaning, by_words))",
+     "out": "['refund-rule', 'order-1042', 'opening-hours']",
+     "run": true,
+     "say": "This method is called reciprocal rank fusion. A document earns more for a higher place, and it earns from both lists. The number 60 is a common choice that stops first place from winning too easily.",
+     "lang": "python"
+    },
+    {
+     "title": "Rerank with Voyage AI",
+     "src": "import voyageai\n\nvo = voyageai.Client()\ncandidates = [\"We close at 9 pm.\", \"Refunds are same day only.\"]\n\nranked = vo.rerank(\"Can I get my money back?\", candidates,\n                   model=\"rerank-3\", top_k=1)\nfor r in ranked.results:\n    print(r.document)",
+     "run": false,
+     "say": "Give it the question and the chunks your first search found. It returns them best first, and `top_k` says how many to keep.",
+     "lang": "python",
+     "out": "Refunds are same day only."
+    }
+   ],
+   "diagram": {
+    "title": "Wide net, then a careful look",
+    "caption": "Two quick searches feed one slow, careful step.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "q",
+      "c": 0,
+      "r": 0,
+      "t": "Question",
+      "k": "start"
+     },
+     {
+      "id": "m",
+      "c": 0,
+      "r": 1,
+      "t": "Meaning search",
+      "s": "vectors",
+      "k": "step"
+     },
+     {
+      "id": "w",
+      "c": 1,
+      "r": 1,
+      "t": "Word search",
+      "s": "exact terms",
+      "k": "step"
+     },
+     {
+      "id": "j",
+      "c": 0,
+      "r": 2,
+      "t": "Join lists",
+      "s": "about 20 chunks",
+      "k": "step"
+     },
+     {
+      "id": "r",
+      "c": 0,
+      "r": 3,
+      "t": "Rerank",
+      "s": "read each pair",
+      "k": "step"
+     },
+     {
+      "id": "t",
+      "c": 0,
+      "r": 4,
+      "t": "Best 3 to 5",
+      "s": "to the model",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "q",
+      "t": "m"
+     },
+     {
+      "f": "q",
+      "t": "w"
+     },
+     {
+      "f": "m",
+      "t": "j"
+     },
+     {
+      "f": "w",
+      "t": "j"
+     },
+     {
+      "f": "j",
+      "t": "r"
+     },
+     {
+      "f": "r",
+      "t": "t"
+     }
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "RAG = open-book exam",
+   "blocks": [
+    {
+     "t": "p",
+     "x": "RAG = ==retrieval-augmented generation=="
+    },
+    {
+     "t": "p",
+     "x": "find notes -> put in prompt -> answer"
+    },
+    {
+     "t": "box",
+     "x": "Model NOT retrained. You hand it the page."
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 1,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "Question",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 0,
+        "r": 1,
+        "t": "Find chunks",
+        "k": "step"
+       },
+       {
+        "id": "c",
+        "c": 0,
+        "r": 2,
+        "t": "Answer + source",
+        "k": "out"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c"
+       }
+      ]
+     }
+    },
+    {
+     "t": "h",
+     "x": "Chunking"
+    },
+    {
+     "t": "li",
+     "x": [
+      "1 chunk = 1 full idea",
+      "too big -> mixes topics",
+      "too small -> loses meaning",
+      "overlap = few words repeat"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Always store"
+    },
+    {
+     "t": "p",
+     "x": "text + vector + __source__"
+    },
+    {
+     "t": "trick",
+     "x": "C-E-S-A: Chunk, Embed, Search, Answer"
+    }
+   ]
+  },
+  {
+   "title": "Vectors + better search",
+   "blocks": [
+    {
+     "t": "p",
+     "x": "embedding = text -> list of numbers"
+    },
+    {
+     "t": "p",
+     "x": "close meaning -> close numbers"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "cosine",
+      "means"
+     ],
+     "rows": [
+      [
+       "near 1",
+       "same direction"
+      ],
+      [
+       "0",
+       "not related"
+      ]
+     ]
+    },
+    {
+     "t": "box",
+     "x": "Same model for chunks AND questions"
+    },
+    {
+     "t": "code",
+     "x": "ORDER BY embedding <=> %s LIMIT 3"
+    },
+    {
+     "t": "p",
+     "x": "<=> is distance, so ==small = close=="
+    },
+    {
+     "t": "h",
+     "x": "Make search better"
+    },
+    {
+     "t": "li",
+     "x": [
+      "hybrid = meaning + exact words",
+      "rerank = careful 2nd look",
+      "fetch 20 -> keep best 3 to 5"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Wrong answer? Check in order"
+    },
+    {
+     "t": "num",
+     "x": [
+      "print the chunks",
+      "right chunk there? -> fix prompt",
+      "not there? -> fix search"
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "No chunk found = say 'I do not know'"
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Chunk by whole sentences",
+   "level": "easy",
+   "task": "Write `group_sentences(sentences, max_words)`. It takes a list of sentences and returns a list of chunks. Join sentences with a space while the chunk stays at or under `max_words`. Never cut a sentence. A sentence that is too long on its own becomes its own chunk.",
+   "starter": "def group_sentences(sentences, max_words):\n    chunks = []\n    # TODO: fill chunks with whole sentences, joined by spaces\n    return chunks",
+   "hint": "Before you add a sentence, ask what the word count would become. And what are you still holding when the loop ends?",
+   "solution": "def group_sentences(sentences, max_words):\n    chunks = []\n    current = []\n    count = 0\n    for sentence in sentences:\n        size = len(sentence.split())\n        if current and count + size > max_words:\n            chunks.append(\" \".join(current))\n            current = []\n            count = 0\n        current.append(sentence)\n        count += size\n    if current:\n        chunks.append(\" \".join(current))\n    return chunks",
+   "tests": "s = [\"We open at six.\", \"We close at nine.\", \"Refunds are same day only.\"]\nassert group_sentences(s, 8) == [\"We open at six. We close at nine.\", \"Refunds are same day only.\"], \"two short sentences (8 words) should share a chunk\"\nassert group_sentences(s, 7) == s, \"with a limit of 7 no two sentences fit together\"\nassert group_sentences([\"one two three four five\"], 3) == [\"one two three four five\"], \"a long sentence stays whole, in its own chunk\"\nassert group_sentences([], 5) == [], \"no sentences means no chunks, not an empty string\""
+  },
+  {
+   "title": "Search the store",
+   "level": "medium",
+   "task": "Write `search(query_vec, store, k=2, min_score=0.5)`. Each item in `store` is a dict with `source` and `vec`. Return up to `k` pairs `(source, score)`, best first, with the score rounded to 2 places. Leave out scores below `min_score`. A vector of all zeros must score 0.0 and not crash.",
+   "starter": "import math\n\ndef search(query_vec, store, k=2, min_score=0.5):\n    # TODO: score every item, filter, sort, keep the first k\n    return [(item[\"source\"], 0.0) for item in store]",
+   "hint": "Write a small `cosine` helper first, and decide what it does when a length is 0. Filter before you slice.",
+   "solution": "import math\n\ndef cosine(a, b):\n    size = math.hypot(*a) * math.hypot(*b)\n    if size == 0:\n        return 0.0\n    return sum(x * y for x, y in zip(a, b, strict=True)) / size\n\ndef search(query_vec, store, k=2, min_score=0.5):\n    scored = [(item[\"source\"], cosine(query_vec, item[\"vec\"])) for item in store]\n    good = [pair for pair in scored if pair[1] >= min_score]\n    good.sort(key=lambda pair: pair[1], reverse=True)\n    return [(source, round(score, 2)) for source, score in good[:k]]",
+   "tests": "store = [\n    {\"source\": \"menu\", \"vec\": [1, 0]},\n    {\"source\": \"hours\", \"vec\": [0, 1]},\n    {\"source\": \"offers\", \"vec\": [3, 4]},\n    {\"source\": \"empty\", \"vec\": [0, 0]},\n]\nassert search([1, 0], store) == [(\"menu\", 1.0), (\"offers\", 0.6)], \"best match first, then offers at 0.6\"\nassert search([1, 0], store, k=1) == [(\"menu\", 1.0)], \"k=1 should return one result\"\nassert search([1, 0], store, min_score=0.7) == [(\"menu\", 1.0)], \"results under min_score must be dropped\"\nassert search([0, 0], store) == [], \"a zero query vector matches nothing and must not crash\"\nassert search([0, 5], store)[0] == (\"hours\", 1.0), \"the length of a vector should not matter, only its direction\""
+  },
+  {
+   "title": "Answer with sources",
+   "level": "stretch",
+   "task": "Write `answer(question, search, ask_model)`. `search(question)` returns a list of dicts with `source` and `text`. `ask_model(prompt)` returns a string. Put the notes in the prompt as `[1] text`, `[2] text` and so on, plus the question. Return a dict with `text` and `sources`. `sources` lists only the notes whose number appears in the reply, in order, with no repeats. If the search finds nothing, return the text `I do not know.` with no sources, and do not call the model.",
+   "starter": "def answer(question, search, ask_model):\n    # TODO: search, number the notes, ask, then collect the sources used\n    return {\"text\": ask_model(question), \"sources\": []}",
+   "hint": "`enumerate(notes, start=1)` gives you the numbers, and you need them twice: once to write the prompt and once to read the reply.",
+   "solution": "def answer(question, search, ask_model):\n    notes = search(question)\n    if not notes:\n        return {\"text\": \"I do not know.\", \"sources\": []}\n    listed = \"\\n\".join(f\"[{i}] {n['text']}\" for i, n in enumerate(notes, start=1))\n    prompt = (\n        \"Answer only from the notes. Put the note number after each claim.\\n\\n\"\n        f\"{listed}\\n\\nQuestion: {question}\"\n    )\n    text = ask_model(prompt)\n    sources = []\n    for i, note in enumerate(notes, start=1):\n        if f\"[{i}]\" in text and note[\"source\"] not in sources:\n            sources.append(note[\"source\"])\n    return {\"text\": text, \"sources\": sources}",
+   "tests": "prompts = []\ndef fake_model(prompt):\n    prompts.append(prompt)\n    return \"Refunds are same day only [2]. Bring the bill [3].\"\ndef fake_search(question):\n    return [{\"source\": \"hours.md\", \"text\": \"Close at 9 pm.\"},\n            {\"source\": \"handbook.md\", \"text\": \"Refunds are same day.\"},\n            {\"source\": \"handbook.md\", \"text\": \"Bring the bill.\"}]\nr = answer(\"Refund tomorrow?\", fake_search, fake_model)\nassert r[\"text\"].startswith(\"Refunds are same day\"), \"return the model's reply as text\"\nassert r[\"sources\"] == [\"handbook.md\"], \"only list notes the reply used, each source once\"\nassert \"[1] Close at 9 pm.\" in prompts[0], \"number each note in the prompt, starting at 1\"\nassert \"Refund tomorrow?\" in prompts[0], \"the prompt must include the question\"\nr = answer(\"Who is the PM?\", lambda q: [], fake_model)\nassert r == {\"text\": \"I do not know.\", \"sources\": []}, \"nothing found means an honest I do not know.\"\nassert len(prompts) == 1, \"do not call (and pay for) the model when nothing was found\""
+  }
+ ],
+ "project": {
+  "title": "Ask the handbook",
+  "brief": "Build a small command-line helper that answers questions about five text files you write for Chai Corner: menu, hours, refunds, staff rules and allergies. Every answer shows its source file.",
+  "steps": [
+   "Write the five files, one short topic per paragraph.",
+   "Write `prepare.py`: read the files with pathlib, cut them at blank lines, and save the chunks in Chroma with the file name as source.",
+   "Write `ask.py`: take a question, fetch the top 3 chunks and print them.",
+   "Add the model call with the rule 'answer only from the notes'.",
+   "Write 10 test questions, 2 of them with no answer in the files.",
+   "Note for each question whether the right chunk was found, before judging the answer."
+  ],
+  "done": [
+   "The right chunk is in the top 3 for at least 7 of the 8 answerable questions.",
+   "Both questions with no answer get 'I do not know'.",
+   "Changing a price in the menu file and running `prepare.py` again changes the answer."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "What does RAG change about the language model itself?",
+   "o": [
+    "It trains the model again on your own files",
+    "It makes the model bigger",
+    "Nothing; it only adds notes to the prompt",
+    "It deletes old knowledge"
+   ],
+   "a": 2,
+   "why": "The model stays the same; you give it the right text with each question."
+  },
+  {
+   "q": "Why do we add overlap between chunks?",
+   "o": [
+    "So a sentence split by a cut still appears whole somewhere",
+    "To make the store smaller",
+    "To make vectors shorter",
+    "Because a vector database needs every row stored twice"
+   ],
+   "a": 0,
+   "why": "Overlap repeats a few words, which protects ideas that sit across a cut."
+  },
+  {
+   "q": "Two vectors have a cosine similarity of 0.98. What does that suggest?",
+   "o": [
+    "The two texts have almost the same length",
+    "The texts are close in meaning",
+    "One text is 98 percent wrong",
+    "The texts share 98 words"
+   ],
+   "a": 1,
+   "why": "A score near 1 means the arrows point almost the same way, so the meanings are close."
+  },
+  {
+   "q": "In pgvector, `ORDER BY embedding <=> %s LIMIT 3` returns which rows?",
+   "o": [
+    "The 3 newest",
+    "The 3 least similar in meaning",
+    "3 random rows",
+    "The 3 closest in meaning"
+   ],
+   "a": 3,
+   "why": "The sign gives cosine distance, and a small distance means a close match."
+  },
+  {
+   "q": "The bot gives a wrong refund rule. What do you check first?",
+   "o": [
+    "The size and price of the model you chose",
+    "The chunks that the search returned",
+    "The name of the chatbot",
+    "The number of users"
+   ],
+   "a": 1,
+   "why": "If the right chunk was never found, changing the prompt or model will not fix it."
+  },
+  {
+   "q": "When does hybrid search help most?",
+   "o": [
+    "When questions contain exact codes or names",
+    "When there is only one document",
+    "When you have no documents",
+    "When all questions are long and use everyday words"
+   ],
+   "a": 0,
+   "why": "Word matching catches exact terms such as order numbers that meaning search can miss."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is RAG, and when would you use it?",
+   "a": "RAG means finding relevant pieces of our own documents and giving them to the model with the question. I use it when answers depend on private or changing facts, like policies or prices. It is easier to update than training a model, and it lets us show sources."
+  },
+  {
+   "q": "How do you choose a chunk size?",
+   "a": "I start by cutting at natural places such as headings and paragraphs, with a few hundred words at most and a small overlap. Then I test with real questions and check whether the right chunk appears in the top results. The test decides, not a magic number."
+  },
+  {
+   "q": "Your RAG bot gives wrong answers. How do you debug it?",
+   "a": "I split the problem in two. First I print the chunks for the failing questions. If the right one is missing, I work on chunking, hybrid search or reranking. If it is there but the answer is still wrong, I work on the prompt or the model."
+  },
+  {
+   "q": "Why use pgvector and not a separate vector database?",
+   "a": "If the app already uses PostgreSQL, pgvector keeps notes, users and orders in one place, with the same backups and permissions. I can filter with normal SQL in the same query. I would look at a dedicated store only if size or speed tests showed we needed it."
+  }
+ ],
+ "recall": [
+  "RAG = find the right notes first, then let the model answer from them.",
+  "A chunk should hold one complete idea and remember its source.",
+  "An embedding turns text into numbers; similar meanings get similar numbers.",
+  "Cosine similarity near 1 means close in meaning.",
+  "Use the same embedding model for chunks and questions.",
+  "Wrong answer? Look at the retrieved chunks before touching the prompt."
+ ],
+ "ai": {
+  "prompt": "I am learning RAG in Python and I am a beginner. Act as a patient tutor. Give me three short made-up documents about a tea stall and five questions. Ask me, one question at a time, which chunk should be retrieved and why. Do not tell me the answer until I have tried. If I am wrong, give one hint first. At the end, ask me how I would find out whether a wrong answer came from the search or from the model, and tell me what I missed.",
+  "check": "Check that it lets you answer first, that it says the model is not retrained, and that it separates search mistakes from answer mistakes. If it shows library code, compare the function names with the official docs."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "RAG",
+    "sub": "Answers from your own documents",
+    "say": [
+     {
+      "c": "A clever model still does not know your shop's rules."
+     },
+     {
+      "c": "RAG gives it the right page before it answers.",
+      "v": "Rag gives it the right page, just before it answers."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "An open-book exam",
+    "pairs": [
+     [
+      "Student",
+      "The model"
+     ],
+     [
+      "Textbook",
+      "Your documents"
+     ],
+     [
+      "The right page",
+      "A chunk"
+     ]
+    ],
+    "say": [
+     {
+      "c": "Think of an open book exam. The student is the language model."
+     },
+     {
+      "c": "The textbook is your own documents, like Meera's staff handbook."
+     },
+     {
+      "c": "Your job is to open the book at the right page. That page is called a chunk."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "The four steps",
+    "nodes": [
+     {
+      "t": "Chunk",
+      "s": "cut into pieces"
+     },
+     {
+      "t": "Embed",
+      "s": "text to numbers"
+     },
+     {
+      "t": "Search",
+      "s": "find the closest"
+     },
+     {
+      "t": "Answer",
+      "s": "model uses notes"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "First, cut your documents into small pieces, with one idea in each."
+     },
+     {
+      "c": "Next, turn every piece into a list of numbers that stands for its meaning."
+     },
+     {
+      "c": "When a question comes, find the pieces whose numbers are closest."
+     },
+     {
+      "c": "Last, give those pieces to the model and ask it to answer from them."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "Meaning becomes numbers",
+    "boxes": [
+     {
+      "name": "money back?",
+      "value": "0.9, 0.1"
+     },
+     {
+      "name": "refund rule",
+      "value": "0.8, 0.3"
+     },
+     {
+      "name": "closing time",
+      "value": "0.0, 1.0"
+     }
+    ],
+    "say": [
+     {
+      "c": "Here is a customer's question about getting money back, written as two numbers."
+     },
+     {
+      "c": "The refund rule has numbers that look very similar, so it is a close match."
+     },
+     {
+      "c": "The closing time looks quite different, so we leave it out."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Compare two meanings",
+    "src": "import math\n\ndef cosine(a, b):\n    dot = sum(x * y for x, y in zip(a, b))\n    return dot / (math.hypot(*a)\n                  * math.hypot(*b))\n\nprint(round(cosine([0.9, 0.1],\n                   [0.8, 0.3]), 2))",
+    "hl": [
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      6
+     ],
+     [
+      8,
+      9
+     ]
+    ],
+    "out": "0.97",
+    "say": [
+     {
+      "c": "Cosine similarity compares two lists of numbers. We multiply matching numbers and add them up."
+     },
+     {
+      "c": "Then we divide by the two lengths, so only the direction counts."
+     },
+     {
+      "c": "The score is close to one, which means the two texts are close in meaning."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Search, then ask",
+    "src": "chunks = search(question, k=3)\n\nif not chunks:\n    reply = \"I do not know.\"\nelse:\n    reply = ask_model(question, chunks)\n\nshow(reply, sources(chunks))",
+    "hl": [
+     [
+      1
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      6
+     ],
+     [
+      8
+     ]
+    ],
+    "say": [
+     {
+      "c": "The app searches first, and keeps the best three chunks."
+     },
+     {
+      "c": "If nothing was found, it honestly says that it does not know."
+     },
+     {
+      "c": "Otherwise the model answers, using only those chunks."
+     },
+     {
+      "c": "We also show the source, so that people can check the answer."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "When the answer is wrong",
+    "left": {
+     "h": "Right chunk missing",
+     "items": [
+      "Fix the search",
+      "Try better chunks"
+     ]
+    },
+    "right": {
+     "h": "Right chunk found",
+     "items": [
+      "Fix the prompt",
+      "Then test again"
+     ]
+    },
+    "say": [
+     {
+      "c": "When an answer is wrong, look at the chunks first. If the right one is missing, fix the search."
+     },
+     {
+      "c": "If the right chunk was there, then work on the prompt."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Find first, then answer",
+     "Close numbers mean close meaning",
+     "Always show the source"
+    ],
+    "say": [
+     {
+      "c": "Rag means find first, and then answer."
+     },
+     {
+      "c": "Close numbers mean that the meaning is close too."
+     },
+     {
+      "c": "And always show the source, so that every answer can be checked."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Claude docs: Embeddings",
+   "u": "https://platform.claude.com/docs/en/build-with-claude/embeddings"
+  },
+  {
+   "t": "Claude docs: Search results and citations",
+   "u": "https://platform.claude.com/docs/en/build-with-claude/search-results"
+  },
+  {
+   "t": "pgvector",
+   "u": "https://github.com/pgvector/pgvector"
+  },
+  {
+   "t": "Chroma: Getting started",
+   "u": "https://docs.trychroma.com/docs/overview/getting-started"
+  }
+ ]
+}

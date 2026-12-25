@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:06.188
+Chai Corner has ten orders, and any code feels fast.
+
+00:00:06.508 --> 00:00:18.825
+With ten million orders, one bad loop can take hours, so let us fix that.
+
+00:00:20.095 --> 00:00:26.873
+Big O tells you how the work grows when the data grows, and constant is best.
+
+00:00:27.193 --> 00:00:32.062
+Log n is nearly as good, because you throw away half each time.
+
+00:00:32.382 --> 00:00:35.572
+Order n means one look at every item.
+
+00:00:35.892 --> 00:00:42.969
+Order n squared is a loop inside a loop: a thousand items, a million steps.
+
+00:00:44.239 --> 00:00:48.069
+Pattern one: use a set to remember.
+
+00:00:48.389 --> 00:00:51.171
+For each token, ask if it is already in the set.
+
+00:00:51.491 --> 00:00:53.816
+If it is new, write it down and move on.
+
+00:00:54.136 --> 00:00:57.387
+One loop is enough, and the first repeat is three.
+
+00:00:58.657 --> 00:01:02.759
+In a sorted list, start at both ends and walk towards the middle.
+
+00:01:03.079 --> 00:01:08.120
+For the best days in a row, slide a window, adding one day and dropping one.
+
+00:01:09.390 --> 00:01:14.037
+A stack is a pile of plates, so the newest one comes off first.
+
+00:01:14.357 --> 00:01:18.151
+A queue is a ticket line, so the oldest one is served first.
+
+00:01:19.421 --> 00:01:23.239
+In a sorted list, look at the middle first, like opening a dictionary.
+
+00:01:23.559 --> 00:01:25.470
+If that is your number, you are done.
+
+00:01:25.790 --> 00:01:31.282
+If not, throw away the wrong half, so a million items need about twenty looks.
+
+00:01:32.552 --> 00:01:36.027
+In an interview, first repeat the question in your own words.
+
+00:01:36.347 --> 00:01:40.427
+Then ask about odd cases, like an empty list.
+
+00:01:40.747 --> 00:01:44.988
+Say the simple slow way first, then suggest something better.
+
+00:01:45.308 --> 00:01:49.453
+Only now write the code, and test it by hand with a small example.
+
+00:01:50.723 --> 00:01:55.292
+Big O is about how the work grows, not about seconds.
+
+00:01:55.612 --> 00:02:00.572
+Before you write a second loop, ask if a dict or a set can remember for you.
+
+00:02:00.892 --> 00:02:06.252
+And in the interview, think aloud, because they want to see how you work.

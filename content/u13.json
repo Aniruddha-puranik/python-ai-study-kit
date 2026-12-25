@@ -1,0 +1,1126 @@
+{
+ "n": 13,
+ "id": "apis",
+ "stage": 3,
+ "title": "The web and APIs",
+ "minutes": 70,
+ "idea": "Programs talk to each other by sending a request and reading the response, and good code expects that this can fail.",
+ "hook": "It rains, and suddenly forty people want chai. Meera wishes she had known an hour earlier. A weather service already has the answer, on a computer far away. Today Chai Corner's app learns to ask for it, and to stay calm when no reply comes.",
+ "outcomes": [
+  "Explain what happens between a request and a response",
+  "Call a real API with httpx and read its JSON",
+  "Handle keys, pages, timeouts and retries safely",
+  "Design clean paths for your own API"
+ ],
+ "jobskill": "Backend, data and AI developers all call payment, map, message or model APIs, and handling their failures well is what makes the code trusted.",
+ "topics": [
+  {
+   "h": "Client and server",
+   "plain": "When you open a website, your phone sends a short message to another computer. That message is a **request**. The other computer sends an answer back, called a **response**. The side that asks is the **client**. The side that waits and answers is the **server**.\n\nAn **API** (application programming interface) is a server's menu for programs. It lists what you may ask for and what you get back. A web page is made for human eyes. An API answer is plain data, made for code.\n\nThe rules for these messages are called **HTTP**. The address you send to is a **URL**. You need this because almost every app talks to some other computer.",
+   "like": "A customer orders from the menu at a tea stall. The customer does not enter the kitchen. They ask, and a cup comes back.",
+   "code": [
+    {
+     "title": "Take a URL apart",
+     "src": "from urllib.parse import urlsplit, parse_qs\n\nurl = \"https://api.chaicorner.example/orders?status=paid&page=2\"\nparts = urlsplit(url)\n\nprint(\"server:\", parts.netloc)\nprint(\"path:  \", parts.path)\nprint(\"query: \", parse_qs(parts.query))",
+     "say": "`netloc` is the server's name. `path` is the thing you want. The part after `?` is the **query**: extra choices, written as `name=value` and joined with `&`.",
+     "lang": "python",
+     "run": true,
+     "out": "server: api.chaicorner.example\npath:   /orders\nquery:  {'status': ['paid'], 'page': ['2']}"
+    }
+   ],
+   "diagram": {
+    "title": "One request, one response",
+    "caption": "The client always speaks first. The server only answers.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Your program",
+      "k": "start",
+      "s": "the client"
+     },
+     {
+      "id": "b",
+      "c": 1,
+      "r": 0,
+      "t": "Request",
+      "k": "step",
+      "s": "method + URL"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "Server",
+      "k": "step",
+      "s": "runs its code"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "Database",
+      "k": "store",
+      "s": "orders live here"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 2,
+      "t": "Response",
+      "k": "out",
+      "s": "status + data"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d",
+      "l": "looks up"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "data"
+     }
+    ]
+   },
+   "points": [
+    "Your own laptop can be the server. Its name is then `localhost` or `127.0.0.1`.",
+    "`https` means the message is locked (encrypted) on its way. Always prefer it over `http`."
+   ]
+  },
+  {
+   "h": "Methods and status codes",
+   "plain": "Every request starts with a **method**. It is a verb that says what you want to do. `GET` reads. `POST` creates. `PUT` replaces the whole thing. `PATCH` changes a part. `DELETE` removes.\n\nEvery response starts with a **status code**. It is a three digit number that says how it went. You only need the first digit to know who must act. `2xx` means it worked. `4xx` means your request was wrong. `5xx` means the server had a problem.\n\nThis saves hours of debugging. For a `404`, check your address. For a `500`, your request may be fine, so read the server's logs or try later.",
+   "like": "The method is the verb in your sentence: show me, add, change, cancel. The status code is the waiter's quick reply: done, we don't sell that, or the stove is broken.",
+   "code": [
+    {
+     "title": "Python knows the codes",
+     "src": "from http import HTTPStatus\n\nfor code in [200, 201, 404, 429, 500]:\n    print(code, HTTPStatus(code).phrase)",
+     "say": "The standard library has a name for every official code. Look one up whenever you meet a new number.",
+     "lang": "python",
+     "run": true,
+     "out": "200 OK\n201 Created\n404 Not Found\n429 Too Many Requests\n500 Internal Server Error"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Code",
+     "Meaning",
+     "What you do"
+    ],
+    "rows": [
+     [
+      "200 / 201 / 204",
+      "worked / created / worked, no body",
+      "carry on"
+     ],
+     [
+      "400 / 422",
+      "request is badly formed / data fails the rules",
+      "fix the data you sent"
+     ],
+     [
+      "401 / 403",
+      "who are you? / not allowed",
+      "check key / ask for access"
+     ],
+     [
+      "404",
+      "no such thing here",
+      "check the path or id"
+     ],
+     [
+      "429",
+      "too many requests",
+      "slow down, retry later"
+     ],
+     [
+      "500 / 503",
+      "server broke / server busy",
+      "retry later, tell the owner"
+     ]
+    ]
+   },
+   "points": [
+    "Doing a `GET`, `PUT` or `DELETE` twice leaves the server the same as doing it once. The word for this is **idempotent**.",
+    "`POST` is not idempotent. Send it twice and you may get two orders."
+   ]
+  },
+  {
+   "h": "JSON, the shared language",
+   "plain": "Your code may be Python. The server may be Java. They need one format both can read. That format is **JSON**. You met it in the files unit. In an API, JSON travels inside the request or response. That part is called the **body**.\n\nJSON is text. It looks like Python dictionaries and lists, with small differences. `True` becomes `true`. `None` becomes `null`. Keys must use double quotes.\n\nSo there are two steps to remember. Turn Python data into text before sending. Turn text into Python data after receiving. Good libraries do both steps for you, but you should know they happen.",
+   "like": "JSON is like the printed order slip. The waiter and the cook may speak different languages, but both can read the slip.",
+   "code": [
+    {
+     "title": "Python to JSON and back",
+     "src": "import json\n\norder = {\"item\": \"ginger tea\", \"qty\": 2, \"paid\": True, \"note\": None}\n\ntext = json.dumps(order)\nprint(text)\nprint(type(text).__name__)\n\nback = json.loads(text)\nprint(back[\"qty\"] * 15)",
+     "say": "`dumps` makes text (the s stands for string). `loads` reads text and gives back a normal dictionary, so you can do maths with it.",
+     "lang": "python",
+     "run": true,
+     "out": "{\"item\": \"ginger tea\", \"qty\": 2, \"paid\": true, \"note\": null}\nstr\n30"
+    },
+    {
+     "title": "Reach into nested JSON safely",
+     "src": "reply = {\n    \"city\": \"Bengaluru\",\n    \"current\": {\"temperature_2m\": 24.1, \"rain\": 1.2},\n}\n\nprint(reply[\"current\"][\"rain\"])\nprint(reply.get(\"alerts\", []))\nprint(reply.get(\"current\", {}).get(\"wind\", \"not sent\"))",
+     "say": "Go in one key at a time. Use `.get` with a default for fields that may be missing.",
+     "lang": "python",
+     "run": true,
+     "out": "1.2\n[]\nnot sent"
+    }
+   ]
+  },
+  {
+   "h": "Your first real call with httpx",
+   "plain": "**httpx** is a popular library for making HTTP requests from Python. Add it to a project with `uv add httpx`. You may also see **requests**, an older library that feels almost the same.\n\nA good call has four steps. Send the request with a timeout. Check the status. Read the JSON. Pick out the fields you need.\n\nThe status check matters. httpx does not raise an error by itself when it gets a `404` or a `500`. You must call `raise_for_status()`. Without it, your code carries on with an error message as if it were real data.",
+   "like": "Open the parcel at the door and check that it is what you ordered. Do not carry a wrong box into the kitchen.",
+   "code": [
+    {
+     "title": "Will it rain on Chai Corner?",
+     "src": "import httpx\n\nurl = \"https://api.open-meteo.com/v1/forecast\"\nparams = {\n    \"latitude\": 12.97,\n    \"longitude\": 77.59,\n    \"current\": \"temperature_2m,rain\",\n}\n\nresponse = httpx.get(url, params=params, timeout=10)\nresponse.raise_for_status()\n\nnow = response.json()[\"current\"]\nprint(\"Temperature:\", now[\"temperature_2m\"])\nprint(\"Rain in mm:\", now[\"rain\"])",
+     "say": "`params` builds the `?name=value` part for you. `raise_for_status()` stops the program on a 4xx or 5xx. This weather service needs no key for small personal projects, so try it today.",
+     "lang": "python",
+     "run": false,
+     "out": "Temperature: 24.1\nRain in mm: 0.0"
+    },
+    {
+     "title": "Send data and handle failure",
+     "src": "import httpx\n\norder = {\"item\": \"masala chai\", \"qty\": 2}\n\ntry:\n    r = httpx.post(\n        \"https://api.chaicorner.example/orders\",\n        json=order,\n        timeout=10,\n    )\n    r.raise_for_status()\n    print(\"Order id:\", r.json()[\"id\"])\nexcept httpx.HTTPStatusError as err:\n    print(\"Server said no:\", err.response.status_code)\nexcept httpx.RequestError as err:\n    print(\"Never got an answer:\", type(err).__name__)",
+     "say": "`json=` turns the dictionary into JSON. `HTTPStatusError` means a reply came, but it was bad. `RequestError` means no proper reply came at all. This address is made up, so you will see the last message.",
+     "lang": "python",
+     "run": false,
+     "out": "Never got an answer: ConnectError"
+    }
+   ],
+   "diagram": {
+    "title": "Four steps of a safe call",
+    "caption": "Check the status before you trust the body.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Send request",
+      "k": "start",
+      "s": "with a timeout"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Status OK?",
+      "k": "decision",
+      "s": "raise_for_status"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Read JSON",
+      "k": "step",
+      "s": "response.json()"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Use the fields",
+      "k": "out",
+      "s": "only what you need"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 1,
+      "t": "Handle error",
+      "k": "out",
+      "s": "log it, tell the user"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "2xx"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "b",
+      "t": "e",
+      "l": "4xx or 5xx"
+     }
+    ]
+   },
+   "points": [
+    "**httpx2** is a newer continuation of httpx, made by the Pydantic team. The calls in this unit work the same there. You change the name in the import and in the code.",
+    "httpx does not follow redirects (3xx) unless you pass `follow_redirects=True`."
+   ],
+   "trap": {
+    "bad": "data = httpx.get(url).json()\nprint(data[\"price\"])",
+    "good": "r = httpx.get(url, timeout=10)\nr.raise_for_status()\nprint(r.json()[\"price\"])",
+    "why": "The first version treats an error page as data. You then get a confusing `KeyError` far from the real problem."
+   }
+  },
+  {
+   "h": "Headers and API keys",
+   "plain": "A request also carries **headers**. They are small labels about the message, not the message itself. One says what format you want. Another says who you are.\n\nMany APIs need an **API key**. It is a long secret string that proves the request comes from you. You usually send it in a header. A very common style is `Authorization: Bearer <key>`. The API's docs tell you the exact header name.\n\nTreat a key like cash. Keep it in a `.env` file or an environment variable, never in your code. Do not put it in a URL either. Addresses get saved in logs and browser history.",
+   "like": "The header is the writing on the envelope. The API key is your staff card at the gate. Anyone who picks up the card can walk in as you.",
+   "code": [
+    {
+     "title": "Build the headers from a secret",
+     "src": "import os\n\nos.environ[\"CHAI_API_KEY\"] = \"demo-1234\"  # really set outside code\n\ndef auth_headers():\n    key = os.environ.get(\"CHAI_API_KEY\")\n    if not key:\n        raise RuntimeError(\"Set CHAI_API_KEY first\")\n    return {\"Authorization\": f\"Bearer {key}\"}\n\nheaders = auth_headers()\nprint(list(headers))\nprint(\"key ends with\", headers[\"Authorization\"][-4:])",
+     "say": "The code reads the key by name, so the secret never sits in the file. We set a fake one here only so the sample runs. When you log, show the last few characters at most.",
+     "lang": "python",
+     "run": true,
+     "out": "['Authorization']\nkey ends with 1234"
+    },
+    {
+     "title": "One client, many calls",
+     "src": "import httpx\n\nwith httpx.Client(\n    base_url=\"https://api.chaicorner.example\",\n    headers=auth_headers(),\n    timeout=10,\n) as client:\n    menu = client.get(\"/menu\").raise_for_status().json()\n    orders = client.get(\"/orders\").raise_for_status().json()",
+     "say": "This uses `auth_headers` from the sample above. A `Client` remembers the address, headers and timeout. It also keeps the connection open, so many calls run faster.",
+     "lang": "python",
+     "run": false
+    }
+   ],
+   "trap": {
+    "bad": "API_KEY = \"sk-live-83hf...\"  # in Git!",
+    "good": "API_KEY = os.environ[\"CHAI_API_KEY\"]",
+    "why": "Bots scan GitHub for keys all day. If a key ever leaks, cancel it and make a new one. Deleting the line is not enough, because Git keeps the history."
+   }
+  },
+  {
+   "h": "Pagination: one page at a time",
+   "plain": "Imagine an API with two lakh orders. Sending them all at once would be slow and heavy. So the server sends a small batch, called a **page**, plus a hint about the next one. This is **pagination**.\n\nThere are two common styles. With page numbers you ask for page 1, then 2, then 3. With a **cursor**, each reply holds a bookmark, and you send it back to get the next batch. Cursors stay correct even if new orders arrive while you read.\n\nYour job is a loop. Fetch a page, keep the items, and stop when there is no next page. Forgetting this is a common bug: the report looks fine but holds only the first page.",
+   "like": "A long phone contact list loads as you scroll. Your thumb asks for the next piece only when you need it.",
+   "code": [
+    {
+     "title": "Collect every page",
+     "src": "PAGES = {\n    None: {\"items\": [\"#101\", \"#102\"], \"next\": \"abc\"},\n    \"abc\": {\"items\": [\"#103\", \"#104\"], \"next\": \"xyz\"},\n    \"xyz\": {\"items\": [\"#105\"], \"next\": None},\n}\n\ndef fetch(cursor):          # stands in for a real httpx call\n    return PAGES[cursor]\n\ndef all_orders():\n    cursor = None\n    while True:\n        page = fetch(cursor)\n        yield from page[\"items\"]\n        cursor = page[\"next\"]\n        if cursor is None:\n            return\n\nprint(list(all_orders()))",
+     "say": "`fetch` is a pretend API, so you can run this without internet. `yield from` hands out each item of the page. The loop ends when the server sends no bookmark.",
+     "lang": "python",
+     "run": true,
+     "out": "['#101', '#102', '#103', '#104', '#105']"
+    }
+   ],
+   "diagram": {
+    "title": "The pagination loop",
+    "caption": "The loop stops only when the reply has no next page.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Start",
+      "k": "start",
+      "s": "no cursor yet"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Fetch a page",
+      "k": "step",
+      "s": "send the cursor"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Keep the items",
+      "k": "store"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Next cursor?",
+      "k": "decision"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 3,
+      "t": "All done",
+      "k": "out",
+      "s": "return the list"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "b",
+      "l": "yes",
+      "back": true
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "no"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Timeouts and retries",
+   "plain": "Networks fail. A wire breaks, a server restarts, a phone enters a lift. Good code expects this.\n\nFirst, set a **timeout**. It is the longest you agree to wait. httpx waits 5 seconds by default. The older requests library waits forever unless you set one.\n\nSecond, **retry**, but only for problems that may pass: a timeout, a `429` or a `5xx`. A `404` will still be a `404` next time. Wait longer after each try: 1 second, then 2, then 4. This is **exponential backoff**. It gives a tired server room to recover. Add a small random extra wait too, so thousands of clients do not return together. Always stop after a few tries.",
+   "like": "If a friend's phone is busy, you try after a minute, then after five. You do not redial every second, and you do not try forever.",
+   "code": [
+    {
+     "title": "Retry with growing waits",
+     "src": "import random\n\nreplies = iter([503, 429, 200])   # a shaky pretend server\n\ndef send():\n    return next(replies)\n\ndef fetch_with_retry(tries=4):\n    for attempt in range(tries):\n        status = send()\n        if status < 500 and status != 429:\n            return status\n        wait = 2 ** attempt\n        jitter = random.uniform(0, 0.5)\n        print(f\"got {status}, wait about {wait}s\")\n        # real code: time.sleep(wait + jitter)\n    raise RuntimeError(\"gave up\")\n\nprint(\"final:\", fetch_with_retry())",
+     "say": "`2 ** attempt` gives 1, 2, 4. `jitter` is the small random extra. The sleep is commented out so the sample runs at once.",
+     "lang": "python",
+     "run": true,
+     "out": "got 503, wait about 1s\ngot 429, wait about 2s\nfinal: 200"
+    }
+   ],
+   "diagram": {
+    "title": "Should I try again?",
+    "caption": "Retry only problems that can fix themselves.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 1,
+      "r": 0,
+      "t": "Send request",
+      "k": "start",
+      "s": "with a timeout"
+     },
+     {
+      "id": "b",
+      "c": 1,
+      "r": 1,
+      "t": "What came back?",
+      "k": "decision"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Use the data",
+      "k": "out",
+      "s": "2xx"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "Fix the request",
+      "k": "out",
+      "s": "400 401 404 422"
+     },
+     {
+      "id": "e",
+      "c": 2,
+      "r": 2,
+      "t": "Wait, then retry",
+      "k": "step",
+      "s": "timeout 429 5xx"
+     },
+     {
+      "id": "f",
+      "c": 2,
+      "r": 3,
+      "t": "Tries used up?",
+      "k": "decision"
+     },
+     {
+      "id": "g",
+      "c": 2,
+      "r": 4,
+      "t": "Give up clearly",
+      "k": "out",
+      "s": "raise an error"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "b",
+      "t": "d"
+     },
+     {
+      "f": "b",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "f"
+     },
+     {
+      "f": "f",
+      "t": "g",
+      "l": "yes"
+     },
+     {
+      "f": "f",
+      "t": "a",
+      "l": "no",
+      "back": true
+     }
+    ]
+   },
+   "points": [
+    "A `429` reply may carry a `Retry-After` header. If it does, wait that long.",
+    "Be careful retrying `POST`. The first one may have worked. Payment APIs accept an **idempotency key**, a unique id that stops the same order being made twice.",
+    "The library **tenacity** gives you ready-made retries."
+   ]
+  },
+  {
+   "h": "Designing a clean REST API",
+   "plain": "Soon you will build your own API. **REST** is the most common style. The main idea is simple. Paths are nouns, and methods are verbs.\n\nA thing your API offers, like an order, is a **resource**. Its list lives at `/orders`. One of them lives at `/orders/7`. You do not need paths like `/getOrders` or `/deleteOrder`, because the method already says that.\n\nUse plural names everywhere. Use the query for filters, as in `/orders?status=paid`. Send the right status code. Give every error the same shape. Put a version in the path, like `/v1/orders`, so later changes do not break old apps.",
+   "like": "Think of labelled shelves in a shop. The label says what is on the shelf. Your hands decide to look, add or remove.",
+   "code": [
+    {
+     "title": "The same shelf, different verbs",
+     "src": "orders = {1: {\"id\": 1, \"item\": \"ginger chai\"}}\n\ndef handle(method, path, body=None):\n    parts = path.strip(\"/\").split(\"/\")\n    if parts[0] != \"orders\":\n        return 404, {\"error\": \"not found\"}\n    if len(parts) == 1 and method == \"GET\":\n        return 200, list(orders.values())\n    if len(parts) == 1 and method == \"POST\":\n        new_id = max(orders, default=0) + 1\n        orders[new_id] = {\"id\": new_id, **body}\n        return 201, orders[new_id]\n    if len(parts) == 2 and method == \"GET\":\n        found = orders.get(int(parts[1]))\n        if found:\n            return 200, found\n        return 404, {\"error\": \"no such order\"}\n    return 405, {\"error\": \"method not allowed\"}\n\nprint(handle(\"POST\", \"/orders\", {\"item\": \"lemon tea\"}))\nprint(handle(\"GET\", \"/orders/2\"))\nprint(handle(\"GET\", \"/orders/99\"))",
+     "say": "One path, `/orders`, does two jobs because the method differs. `**body` copies the sent fields into the new order. In the next unit FastAPI does all this sorting for you.",
+     "lang": "python",
+     "run": true,
+     "out": "(201, {'id': 2, 'item': 'lemon tea'})\n(200, {'id': 2, 'item': 'lemon tea'})\n(404, {'error': 'no such order'})"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Want to",
+     "Request",
+     "Success code"
+    ],
+    "rows": [
+     [
+      "List orders",
+      "GET /orders",
+      "200"
+     ],
+     [
+      "Make one",
+      "POST /orders",
+      "201"
+     ],
+     [
+      "Read one",
+      "GET /orders/7",
+      "200"
+     ],
+     [
+      "Change a part",
+      "PATCH /orders/7",
+      "200"
+     ],
+     [
+      "Remove one",
+      "DELETE /orders/7",
+      "204"
+     ]
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "APIs: asking other computers",
+   "blocks": [
+    {
+     "t": "box",
+     "x": "client ASKS -> server ANSWERS"
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "Client",
+        "k": "start",
+        "s": "asks"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "Server",
+        "k": "step",
+        "s": "works"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "Response",
+        "k": "out",
+        "s": "code + JSON"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c"
+       }
+      ]
+     }
+    },
+    {
+     "t": "h",
+     "x": "Methods = verbs"
+    },
+    {
+     "t": "li",
+     "x": [
+      "GET read, POST create",
+      "PUT replace all, PATCH change part",
+      "DELETE remove",
+      "==idempotent== = twice same as once (POST is __not__)"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Status codes = quick reply"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "first digit",
+      "whose turn"
+     ],
+     "rows": [
+      [
+       "2xx",
+       "all good"
+      ],
+      [
+       "4xx",
+       "==my== mistake"
+      ],
+      [
+       "5xx",
+       "server's mistake"
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "x": "know by heart: 200 201 400 401 403 404 422 429 500"
+    },
+    {
+     "t": "trick",
+     "x": "4xx = 4 me to fix, 5xx = server on fire"
+    },
+    {
+     "t": "p",
+     "x": "JSON: true / null / \"double quotes\""
+    }
+   ]
+  },
+  {
+   "title": "Safe calls + REST",
+   "blocks": [
+    {
+     "t": "code",
+     "x": "r = httpx.get(url, params=p, timeout=10)\nr.raise_for_status()  # never skip!\ndata = r.json()"
+    },
+    {
+     "t": "li",
+     "x": [
+      "key -> header -> from env, __never__ in Git",
+      "leaked key? cancel it, make a new one",
+      "HTTPStatusError = bad reply",
+      "RequestError = no reply"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Many pages"
+    },
+    {
+     "t": "p",
+     "x": "fetch -> keep items -> next? -> repeat"
+    },
+    {
+     "t": "p",
+     "x": "forgot loop = report has only page 1 !!"
+    },
+    {
+     "t": "h",
+     "x": "Retry rules"
+    },
+    {
+     "t": "num",
+     "x": [
+      "only ==timeout, 429, 5xx==",
+      "wait 1, 2, 4 s + tiny random",
+      "stop after few tries",
+      "POST again? use idempotency key"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "REST"
+    },
+    {
+     "t": "p",
+     "x": "path = noun, method = verb"
+    },
+    {
+     "t": "code",
+     "x": "GET  /orders?status=paid\nPOST /orders      -> 201\nGET  /orders/7    -> 200 or 404"
+    },
+    {
+     "t": "trick",
+     "x": "T-S-J: Timeout, Status, JSON. In that order."
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Read the status code",
+   "level": "easy",
+   "task": "Write `who_acts(code)`. It gets a status code and returns who has to act. Return `\"nobody\"` for 200 to 299, `\"client\"` for 400 to 499 and `\"server\"` for 500 to 599. Return `\"unknown\"` for anything else.",
+   "starter": "def who_acts(code):\n    # TODO: return \"nobody\", \"client\", \"server\" or \"unknown\"\n    return \"unknown\"",
+   "hint": "Python lets you check that a number sits between two others in a single comparison. Which three ranges matter here?",
+   "solution": "def who_acts(code):\n    if 200 <= code <= 299:\n        return \"nobody\"\n    if 400 <= code <= 499:\n        return \"client\"\n    if 500 <= code <= 599:\n        return \"server\"\n    return \"unknown\"",
+   "tests": "assert who_acts(200) == \"nobody\", \"200 means it worked, so nobody must act\"\nassert who_acts(204) == \"nobody\", \"every 2xx code means it worked\"\nassert who_acts(404) == \"client\", \"404 is a 4xx code: the client must fix it\"\nassert who_acts(499) == \"client\", \"check the edge of the 4xx range\"\nassert who_acts(503) == \"server\", \"503 is a 5xx code: the server has trouble\"\nassert who_acts(302) == \"unknown\", \"302 is in none of the three groups\"\nassert who_acts(700) == \"unknown\", \"700 is not a real group\""
+  },
+  {
+   "title": "Collect every page",
+   "level": "medium",
+   "task": "Write `get_all(fetch)`. The function `fetch(cursor)` is a pretend API call. Call it first with `None`. It returns a dictionary like `{\"items\": [...], \"next\": \"abc\"}`. Send the `next` value into the following call. When `next` is `None`, there are no more pages. Return one list with all items in order.",
+   "starter": "def get_all(fetch):\n    page = fetch(None)\n    # TODO: this only returns the first page\n    return page[\"items\"]",
+   "hint": "You do not know the number of pages before you start. Which kind of loop fits that? And which variable must change on every turn?",
+   "solution": "def get_all(fetch):\n    items = []\n    cursor = None\n    while True:\n        page = fetch(cursor)\n        items.extend(page[\"items\"])\n        cursor = page[\"next\"]\n        if cursor is None:\n            return items",
+   "tests": "_pages = {None: {\"items\": [1, 2], \"next\": \"p2\"}, \"p2\": {\"items\": [], \"next\": \"p3\"}, \"p3\": {\"items\": [3], \"next\": None}}\n_calls = []\ndef _fetch(cursor):\n    _calls.append(cursor)\n    assert len(_calls) < 10, \"your loop does not stop: check when next is None\"\n    return _pages[cursor]\n_got = get_all(_fetch)\nassert _got == [1, 2, 3], f\"expected [1, 2, 3] from three pages, got {_got}\"\nassert _calls == [None, \"p2\", \"p3\"], f\"fetch each page once and in order, you asked for {_calls}\"\nassert get_all(lambda c: {\"items\": [\"only\"], \"next\": None}) == [\"only\"], \"a single page should work too\""
+  },
+  {
+   "title": "A polite retry",
+   "level": "stretch",
+   "task": "Write `call_with_retry(send, sleep, tries=4)`. Calling `send()` returns a status code, or raises `TimeoutError`. Return the code at once, unless it is 429 or 500 and above. For those codes, and for `TimeoutError`, call `sleep(seconds)` and try again. Wait 1, then 2, then 4 seconds, and so on. Do not sleep after the last try. If every try fails, raise `RuntimeError`.",
+   "starter": "def call_with_retry(send, sleep, tries=4):\n    # TODO: try again when the problem may pass\n    return send()",
+   "hint": "Number your tries from zero. How can that number give you 1, 2, 4? Then ask on each failure: is another try still coming?",
+   "solution": "def call_with_retry(send, sleep, tries=4):\n    for attempt in range(tries):\n        try:\n            status = send()\n            if status != 429 and status < 500:\n                return status\n        except TimeoutError:\n            pass\n        if attempt < tries - 1:\n            sleep(2 ** attempt)\n    raise RuntimeError(f\"gave up after {tries} tries\")",
+   "tests": "def _server(*replies):\n    left = list(replies)\n    def send():\n        assert left, \"you called send() more times than allowed\"\n        r = left.pop(0)\n        if r == \"timeout\":\n            raise TimeoutError\n        return r\n    return send, left\n_w = []\n_s, _ = _server(503, \"timeout\", 429, 200)\nassert call_with_retry(_s, _w.append) == 200, \"it should keep trying until the 200 arrives\"\nassert _w == [1, 2, 4], f\"waits should grow as 1, 2, 4 but were {_w}\"\n_w = []\n_s, _left = _server(404, 200)\nassert call_with_retry(_s, _w.append) == 404, \"a 404 will not fix itself, so return it at once\"\nassert _w == [] and _left == [200], \"do not sleep or retry after a 404\"\n_w = []\n_s, _ = _server(500, 500, 500)\ntry:\n    call_with_retry(_s, _w.append, tries=3)\n    _ok = False\nexcept RuntimeError:\n    _ok = True\nassert _ok, \"raise RuntimeError when every try fails\"\nassert _w == [1, 2], f\"three tries need two waits (1, 2), you waited {_w}\""
+  }
+ ],
+ "project": {
+  "title": "Rain alert for Chai Corner",
+  "brief": "Build a small command line program that asks a real weather API about your city. It tells Meera whether to boil extra milk today. It must behave well even when the internet is off.",
+  "steps": [
+   "Make a project with `uv init --no-package rain-alert` and run `uv add httpx`.",
+   "Open open-meteo.com, find your city's latitude and longitude, and ask for the hourly `rain` forecast for one day.",
+   "Write `get_forecast(lat, lon)` with a timeout and `raise_for_status()`.",
+   "Write a separate `advice(hours)` function that takes plain data and returns a message. Test it with pytest, without internet.",
+   "Add up to three tries with growing waits for timeouts and 5xx replies.",
+   "Catch `httpx.HTTPError` in the main part and print one friendly line instead of a traceback."
+  ],
+  "done": [
+   "It prints the right advice for your city.",
+   "With Wi-Fi off, it prints a friendly message and does not crash.",
+   "`uv run pytest` passes without any network."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "A request returns 404. What should you do first?",
+   "o": [
+    "Send it again every second",
+    "Check the path and the id you asked for",
+    "Wait for the server owner to fix a crash",
+    "Buy a new API key"
+   ],
+   "a": 1,
+   "why": "4xx codes mean the request needs fixing, and 404 means nothing exists at that address."
+  },
+  {
+   "q": "What does `raise_for_status()` do in httpx?",
+   "o": [
+    "Raises the priority of your request",
+    "Prints the status code on screen",
+    "Retries until the status is 200",
+    "Raises an error if the reply was 4xx or 5xx"
+   ],
+   "a": 3,
+   "why": "httpx stays silent about bad codes, so this call turns them into an error you can see."
+  },
+  {
+   "q": "Which method creates a new order in a REST API?",
+   "o": [
+    "POST /orders",
+    "GET /orders/new",
+    "POST /createOrder",
+    "DELETE /orders"
+   ],
+   "a": 0,
+   "why": "The path names the thing and POST says create, so the path needs no verb."
+  },
+  {
+   "q": "Where should an API key live?",
+   "o": [
+    "In a comment near the code that uses it",
+    "In the URL, so it is easy to find",
+    "In an environment variable, sent in a header",
+    "In a public README, marked as private"
+   ],
+   "a": 2,
+   "why": "Code, URLs and READMEs all get shared or logged. An environment variable stays out of them."
+  },
+  {
+   "q": "Which failure is worth a retry?",
+   "o": [
+    "401 Unauthorized",
+    "503 Service Unavailable",
+    "404 Not Found",
+    "422 Unprocessable Content"
+   ],
+   "a": 1,
+   "why": "A busy server may recover in seconds, but the other three need a change in your request."
+  },
+  {
+   "q": "Your report shows exactly 100 orders, but the shop has 740. What is the likely cause?",
+   "o": [
+    "JSON can hold only 100 items",
+    "The timeout was too long",
+    "The server sent 740 but Python hid some",
+    "You read only the first page"
+   ],
+   "a": 3,
+   "why": "A round number like 100 is often the page size, so loop until there is no next page."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is the difference between 401 and 403?",
+   "a": "A 401 means the server does not know who I am. The key or token is missing or wrong. A 403 means it knows who I am, but I am not allowed to do this. So for 401 I fix my login, and for 403 I ask for permission."
+  },
+  {
+   "q": "How do you call an unreliable API safely?",
+   "a": "I always set a timeout and check the status. I retry only problems that can pass, such as timeouts, 429 and 5xx. I wait longer after each try, add a little randomness and stop after a few attempts. For a POST like a payment, I send an idempotency key so a retry cannot charge twice."
+  },
+  {
+   "q": "What does idempotent mean, and why does it matter?",
+   "a": "It means doing the same request many times leaves the server in the same state as doing it once. GET, PUT and DELETE are meant to work that way. POST is not. It matters because networks drop replies, so clients need to know when it is safe to send again."
+  },
+  {
+   "q": "How would you design endpoints for orders in a shop?",
+   "a": "I would use plural nouns: GET and POST on slash orders, and GET, PATCH and DELETE on slash orders slash id. Filters go in the query, like status equals paid. Lists would be paginated from the first day. I would return 201 on create, 404 for a missing id and one common shape for errors."
+  }
+ ],
+ "recall": [
+  "The client asks, the server answers.",
+  "2xx worked, 4xx fix your request, 5xx the server has trouble.",
+  "Timeout, then status check, then JSON.",
+  "Keys live in the environment and travel in a header.",
+  "Keep fetching until there is no next page.",
+  "REST paths are nouns, methods are verbs."
+ ],
+ "ai": {
+  "prompt": "I am learning HTTP and APIs in Python with httpx. Be my practice partner. Describe one small situation at a time, such as 'the server replied 429' or 'the reply has a next cursor', and ask me what my code should do. Wait for my answer. If I am wrong, give me one hint, not the solution. After five situations, tell me which topic I should read again.",
+  "check": "Check every status code it mentions against the MDN list. Make sure any code it shows sets a timeout and checks the status, and that the httpx function names exist in the official docs."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "The web and APIs",
+    "sub": "Teach your program to ask",
+    "say": [
+     {
+      "c": "When it rains, everybody wants chai, and Meera is never ready."
+     },
+     {
+      "c": "A computer far away already knows about the rain."
+     },
+     {
+      "c": "Let us learn how your program can ask it."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "Like ordering at a stall",
+    "pairs": [
+     [
+      "Customer",
+      "Client"
+     ],
+     [
+      "Kitchen",
+      "Server"
+     ],
+     [
+      "Menu",
+      "API"
+     ]
+    ],
+    "say": [
+     {
+      "c": "You are the client, the one who asks."
+     },
+     {
+      "c": "The kitchen is the server, the one who does the work."
+     },
+     {
+      "c": "The menu is the API. It lists what you may ask for.",
+      "v": "The menu is the A P I. It lists what you may ask for."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "One round trip",
+    "nodes": [
+     {
+      "t": "Request",
+      "s": "GET /weather"
+     },
+     {
+      "t": "Server",
+      "s": "does the work"
+     },
+     {
+      "t": "Status code",
+      "s": "200 means OK"
+     },
+     {
+      "t": "Data",
+      "s": "JSON text"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "Your program sends a request to an address."
+     },
+     {
+      "c": "The server reads it and does the work."
+     },
+     {
+      "c": "It sends back a status code, a number that says how it went."
+     },
+     {
+      "c": "With it comes the data, as text called JSON.",
+      "v": "With it comes the data, as text called Jason."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Read the first digit",
+    "items": [
+     "2xx: it worked",
+     "4xx: fix your request",
+     "5xx: server trouble, try later"
+    ],
+    "say": [
+     {
+      "c": "If the code starts with two, everything worked."
+     },
+     {
+      "c": "If it starts with four, your request has a mistake, so fix it."
+     },
+     {
+      "c": "If it starts with five, the server is in trouble, so try later."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "A safe call in Python",
+    "src": "import httpx\n\nr = httpx.get(url, timeout=10)\nr.raise_for_status()\n\nnow = r.json()[\"current\"]\nprint(now[\"rain\"])",
+    "hl": [
+     [
+      1
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ],
+     [
+      6,
+      7
+     ]
+    ],
+    "out": "1.2",
+    "say": [
+     {
+      "c": "We import a library called H T T P X."
+     },
+     {
+      "c": "We ask for the page, and agree to wait ten seconds at most."
+     },
+     {
+      "c": "Then we check the status. A bad reply stops the program here."
+     },
+     {
+      "c": "Only now do we open the data and read the rain."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "When a call fails",
+    "left": {
+     "h": "Try again",
+     "items": [
+      "Timeout",
+      "429 slow down",
+      "500 and above"
+     ]
+    },
+    "right": {
+     "h": "Fix it first",
+     "items": [
+      "404 wrong address",
+      "401 bad key",
+      "422 bad data"
+     ]
+    },
+    "say": [
+     {
+      "c": "Some problems pass, like a slow network or a busy server. Wait a little, then try again."
+     },
+     {
+      "c": "Others never fix themselves, like a wrong address or a bad key. Change your request instead."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Wait longer each time",
+    "src": "def fetch():\n    for attempt in range(4):\n        r = send()\n        if r.status_code < 500:\n            return r\n        time.sleep(2 ** attempt)\n    raise RuntimeError(\"gave up\")",
+    "hl": [
+     [
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      6
+     ]
+    ],
+    "say": [
+     {
+      "c": "We allow only four tries, so we never loop forever."
+     },
+     {
+      "c": "We send the request and look at the answer."
+     },
+     {
+      "c": "Any code below five hundred is a real answer, so we return it."
+     },
+     {
+      "c": "If not, we wait one second, then two, then four."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Two habits that save you",
+    "items": [
+     "Keep keys out of your code",
+     "Keep asking until the last page"
+    ],
+    "say": [
+     {
+      "c": "Keep your secret key outside the code, because leaked keys get stolen quickly."
+     },
+     {
+      "c": "And big lists come in pages, so keep asking until there is no next page."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Client asks, server answers",
+     "Timeout, status, then data",
+     "Retry only what can pass"
+    ],
+    "say": [
+     {
+      "c": "The client asks, and the server answers with a code and data."
+     },
+     {
+      "c": "Set a timeout, check the status, then read the data."
+     },
+     {
+      "c": "Try again only when the problem can pass."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "HTTPX quickstart",
+   "u": "https://www.python-httpx.org/quickstart/"
+  },
+  {
+   "t": "MDN: HTTP response status codes",
+   "u": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status"
+  },
+  {
+   "t": "HTTPX transports and retries",
+   "u": "https://www.python-httpx.org/advanced/transports/"
+  },
+  {
+   "t": "Open-Meteo weather API docs",
+   "u": "https://open-meteo.com/en/docs"
+  }
+ ]
+}

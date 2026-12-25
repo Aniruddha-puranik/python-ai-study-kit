@@ -1,0 +1,999 @@
+{
+ "n": 15,
+ "id": "async",
+ "stage": 3,
+ "title": "Async and concurrency",
+ "minutes": 75,
+ "idea": "If your program is waiting, overlap the waits, and if it is thinking hard, use more processor cores.",
+ "hook": "Each morning Chai Corner's app asks forty suppliers for today's prices, one after another. Each reply takes a second, so Meera stares at the screen for forty seconds. The computer is not working hard. It is just standing in line, forty times.",
+ "outcomes": [
+  "Tell waiting work from thinking work",
+  "Run many waits together with async and TaskGroup",
+  "Choose between async, threads and processes",
+  "Avoid blocked loops, missing awaits and race conditions"
+ ],
+ "jobskill": "Web backends and AI apps spend most of their time waiting for databases and models, so interviewers often test async and the GIL.",
+ "topics": [
+  {
+   "h": "Waiting work and thinking work",
+   "plain": "Programs are slow for two different reasons. Find the reason first, because the cure is different.\n\nSome work is mostly **waiting**. Your code asks a website, a database or a file for something, then sits idle. This is **I/O bound** work. I/O means input and output.\n\nSome work is mostly **thinking**. Your processor is busy the whole time: resizing photos, checking millions of numbers. This is **CPU bound** work. The CPU is the part of the computer that does the sums.\n\nDoing several jobs in the same period is called **concurrency**. For waiting work, you can start other jobs while you wait. For thinking work, you need more processor cores.",
+   "like": "Milk on the stove is waiting work. One person can watch four pans. Chopping ginger is thinking work. To chop four times faster you need four people.",
+   "code": [
+    {
+     "title": "See the difference",
+     "src": "import time\n\ndef measure(label, job):\n    wall, cpu = time.perf_counter(), time.process_time()\n    job()\n    wall = time.perf_counter() - wall\n    cpu = time.process_time() - cpu\n    kind = \"waiting\" if cpu < wall / 5 else \"thinking\"\n    print(label, \"->\", kind)\n\nmeasure(\"ask a slow website\", lambda: time.sleep(1))",
+     "say": "`perf_counter` measures real time, like a wall clock. `process_time` counts only the time the CPU worked for you. A big gap means your code was waiting. Here `sleep` pretends to be a slow website.",
+     "lang": "python",
+     "run": true,
+     "out": "ask a slow website -> waiting"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Job",
+     "Type",
+     "Cure"
+    ],
+    "rows": [
+     [
+      "Call 50 web APIs",
+      "waiting",
+      "async or threads"
+     ],
+     [
+      "Ask an AI model",
+      "waiting",
+      "async or threads"
+     ],
+     [
+      "Resize 5,000 photos",
+      "thinking",
+      "processes"
+     ],
+     [
+      "One quick sum",
+      "neither",
+      "leave it simple"
+     ]
+    ]
+   },
+   "diagram": {
+    "title": "Find the cure",
+    "caption": "Ask what the program is doing while you wait for it.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Is it too slow?",
+      "k": "start",
+      "s": "measure first"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Mostly waiting?",
+      "k": "decision"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Async or threads",
+      "k": "out",
+      "s": "overlap the waits"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "Processes",
+      "k": "out",
+      "s": "use more cores"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "yes"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "no, thinking"
+     }
+    ]
+   }
+  },
+  {
+   "h": "async and await",
+   "plain": "Normal code runs one line, waits for it to finish, then runs the next. **async** code can pause a job that is waiting and work on another one.\n\nWrite `async def` to make a function that is able to pause. It is called a **coroutine function**. Inside it, `await` marks each place where it may pause. It means: this will take time, so others may go ahead.\n\nSomething must decide who runs next. That is the **event loop**. It is one worker who goes from job to job and picks whichever is ready. `asyncio.run(main())` starts the loop, runs your main job, and then closes the loop.",
+   "like": "One waiter serves six tables. He takes an order, gives it to the kitchen, and goes to the next table. He does not stand still until the food is ready.",
+   "code": [
+    {
+     "title": "The smallest async program",
+     "src": "import asyncio\n\nasync def make_chai(name):\n    print(\"boil for\", name)\n    await asyncio.sleep(0.1)     # a wait that lets others run\n    return f\"chai for {name}\"\n\nasync def main():\n    cup = await make_chai(\"Asha\")\n    print(cup)\n\nasyncio.run(main())",
+     "say": "`await` gets the real result out of the coroutine. `asyncio.sleep` stands in for any slow wait, such as a web call. You can use `await` only inside an `async def`.",
+     "lang": "python",
+     "run": true,
+     "out": "boil for Asha\nchai for Asha"
+    }
+   ],
+   "diagram": {
+    "title": "One worker, many jobs",
+    "caption": "At every await the loop is free to help another job.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Event loop",
+      "k": "start",
+      "s": "picks a ready job"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Run the job",
+      "k": "step",
+      "s": "until it says await"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Job finished?",
+      "k": "decision"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Give the result",
+      "k": "out"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 2,
+      "t": "Job waits",
+      "k": "store",
+      "s": "for net or disk"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d",
+      "l": "yes"
+     },
+     {
+      "f": "c",
+      "t": "e",
+      "l": "no, await"
+     },
+     {
+      "f": "e",
+      "t": "a",
+      "l": "ready",
+      "back": true
+     }
+    ]
+   },
+   "points": [
+    "Calling `make_chai(\"Asha\")` alone runs nothing. It only creates a coroutine, a job that is ready to start.",
+    "Use one `asyncio.run(...)` at the bottom of the program, not one in every function."
+   ]
+  },
+  {
+   "h": "Start many jobs together",
+   "plain": "Here is the surprise. Three `await` lines in a row are not faster. Each one waits for the one before. To gain time, you must start the jobs together.\n\nThere are two tools. `asyncio.gather(a, b, c)` starts all of them and returns the results as a list, in the order you wrote them.\n\nA **TaskGroup** is the newer tool. You create each job inside an `async with` block. The block ends only when all of them are done. If one fails, the group cancels the others and reports the error. Nothing is left running by accident, so prefer it when jobs belong together.",
+   "like": "Put three pans on three burners at once. The wait is as long as the slowest pan, not the sum of all three.",
+   "code": [
+    {
+     "title": "One by one, then together",
+     "src": "import asyncio, time\n\nasync def fetch(city):\n    await asyncio.sleep(1)       # pretend web call\n    return f\"{city}: ok\"\n\nasync def main():\n    t = time.perf_counter()\n    for city in [\"Delhi\", \"Pune\", \"Kochi\"]:\n        await fetch(city)\n    print(\"one by one:\", round(time.perf_counter() - t), \"s\")\n\n    t = time.perf_counter()\n    print(await asyncio.gather(\n        fetch(\"Delhi\"), fetch(\"Pune\"), fetch(\"Kochi\")))\n    print(\"together:\", round(time.perf_counter() - t), \"s\")\n\nasyncio.run(main())",
+     "say": "The work is the same both times. In the second part, the three waits overlap.",
+     "lang": "python",
+     "run": true,
+     "out": "one by one: 3 s\n['Delhi: ok', 'Pune: ok', 'Kochi: ok']\ntogether: 1 s"
+    },
+    {
+     "title": "The same with a TaskGroup",
+     "src": "import asyncio\n\nasync def price(item, wait, rupees):\n    await asyncio.sleep(wait)\n    print(\"got\", item)\n    return rupees\n\nasync def main():\n    async with asyncio.TaskGroup() as tg:\n        milk = tg.create_task(price(\"milk\", 0.3, 60))\n        tea = tg.create_task(price(\"tea\", 0.1, 90))\n    print(\"total:\", milk.result() + tea.result())\n\nasyncio.run(main())",
+     "say": "`create_task` starts a job at once. Tea finishes first because its wait is shorter. After the block, both results are ready.",
+     "lang": "python",
+     "run": true,
+     "out": "got tea\ngot milk\ntotal: 150"
+    }
+   ],
+   "diagram": {
+    "title": "Waits that overlap",
+    "caption": "Both jobs start together. The block ends with the slowest.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 1,
+      "r": 0,
+      "t": "Open TaskGroup",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Fetch milk",
+      "k": "step",
+      "s": "0.3 s"
+     },
+     {
+      "id": "c",
+      "c": 2,
+      "r": 1,
+      "t": "Fetch tea",
+      "k": "step",
+      "s": "0.1 s"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "All done",
+      "k": "out",
+      "s": "after 0.3 s, not 0.4"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "a",
+      "t": "c"
+     },
+     {
+      "f": "b",
+      "t": "d"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     }
+    ]
+   },
+   "points": [
+    "If one job fails, plain `gather` raises that error but leaves the others running.",
+    "Errors from a TaskGroup arrive in a bundle called an `ExceptionGroup`. Catch them with `except*`."
+   ]
+  },
+  {
+   "h": "Real calls, with limits",
+   "plain": "In real projects you await web calls, database queries and AI models. The library must support async. For the web, httpx has `AsyncClient`. It has the methods you know, but you `await` them.\n\nStarting 1,000 calls at once is a bad idea. The other server may block you, or answer with `429`. Set a limit. A **semaphore** is a counter that lets only a few jobs in at a time. The rest wait at the door.\n\nAlso set a time limit. `asyncio.timeout(5)` cancels whatever is inside the block after 5 seconds and raises `TimeoutError`.",
+   "like": "A small shop lets in three customers at a time. When one leaves, the next may enter.",
+   "code": [
+    {
+     "title": "No more than two at once",
+     "src": "import asyncio\n\nbusy = most = 0\n\nasync def call_api(n, gate):\n    global busy, most\n    async with gate:\n        busy += 1\n        most = max(most, busy)\n        await asyncio.sleep(0.05)\n        busy -= 1\n    return n * 10\n\nasync def main():\n    gate = asyncio.Semaphore(2)\n    jobs = [call_api(n, gate) for n in range(1, 7)]\n    print(await asyncio.gather(*jobs))\n    print(\"most at once:\", most)\n\nasyncio.run(main())",
+     "say": "Six jobs start, but `async with gate` lets only two pass. `*jobs` hands the list to `gather` as separate items. The two counters are only there to prove the limit works.",
+     "lang": "python",
+     "run": true,
+     "out": "[10, 20, 30, 40, 50, 60]\nmost at once: 2"
+    },
+    {
+     "title": "Real web calls together",
+     "src": "import asyncio\nimport httpx\n\nasync def temperature(client, lat, lon):\n    params = {\n        \"latitude\": lat, \"longitude\": lon,\n        \"current\": \"temperature_2m\",\n    }\n    r = await client.get(\"/v1/forecast\", params=params)\n    r.raise_for_status()\n    return r.json()[\"current\"][\"temperature_2m\"]\n\nasync def main():\n    base = \"https://api.open-meteo.com\"\n    async with httpx.AsyncClient(base_url=base) as client:\n        async with asyncio.timeout(20):\n            print(await asyncio.gather(\n                temperature(client, 28.61, 77.21),\n                temperature(client, 18.52, 73.86)))\n\nasyncio.run(main())",
+     "say": "This asks for Delhi and Pune at the same time. One client is shared by both calls. Each call keeps the httpx default limit of 5 seconds. The whole group gets at most 20 seconds.",
+     "lang": "python",
+     "run": false,
+     "out": "[17.3, 21.8]"
+    }
+   ]
+  },
+  {
+   "h": "Mistakes everyone makes",
+   "plain": "Async has a few traps. Learn these three and you avoid most bad days.\n\nFirst, forgetting `await`. You get a strange coroutine object instead of your result, and a warning that it was never awaited.\n\nSecond, blocking the loop. The event loop is one worker. If one job calls `time.sleep(5)` or a slow normal library, every other job stops too. Use the async version. If there is none, send the slow function to a thread with `asyncio.to_thread`.\n\nThird, using async where nothing waits. Adding `async` to a sum makes it more complex and not faster.",
+   "like": "If the only waiter sits down for a nap at table one, all the other tables go hungry.",
+   "code": [
+    {
+     "title": "Move a slow normal function aside",
+     "src": "import asyncio, time\n\ndef old_printer(bill):           # a normal function that blocks\n    time.sleep(0.5)\n    return f\"printed {bill}\"\n\nasync def serve():\n    for n in range(1, 4):\n        await asyncio.sleep(0.05)\n        print(\"served table\", n)\n\nasync def main():\n    printed, _ = await asyncio.gather(\n        asyncio.to_thread(old_printer, \"bill 7\"),\n        serve(),\n    )\n    print(printed)\n\nasyncio.run(main())",
+     "say": "`to_thread` runs the blocking function in a helper thread. The loop stays free, so tables are served while the printer works. Pass the function and its values separately, with no call brackets.",
+     "lang": "python",
+     "run": true,
+     "out": "served table 1\nserved table 2\nserved table 3\nprinted bill 7"
+    }
+   ],
+   "trap": {
+    "bad": "async def main():\n    cup = make_chai(\"Asha\")\n    time.sleep(2)",
+    "good": "async def main():\n    cup = await make_chai(\"Asha\")\n    await asyncio.sleep(2)",
+    "why": "Without `await`, `cup` is a job that never ran. And `time.sleep` freezes the whole loop, not only this function."
+   },
+   "points": [
+    "In FastAPI, use `async def` only if you `await` async libraries inside. For normal blocking code use plain `def`. FastAPI then runs it in a thread for you.",
+    "Keep a variable for every task you make with `asyncio.create_task`. A task nobody holds can disappear before it ends."
+   ]
+  },
+  {
+   "h": "Threads",
+   "plain": "A **thread** is a second line of work inside the same program. All threads share the same memory. The computer switches between them on its own, so you do not write `await`.\n\nUse threads for waiting work when your library is not async. The easy way is a `ThreadPoolExecutor`. It is a small team of workers. You give it a function and a list, and it shares out the jobs.\n\nSharing memory has a danger. Two threads may read the same number, both add one, and both save. One sale is lost. This is a **race condition**. A **lock** fixes it, because only one thread can hold it at a time.",
+   "like": "Two cashiers share one notebook. Both read 10, both write 11, but two cups were sold. The rule 'only the person holding the pen may write' fixes it.",
+   "code": [
+    {
+     "title": "A team of workers",
+     "src": "from concurrent.futures import ThreadPoolExecutor\nimport time\n\ndef download(name):\n    time.sleep(0.3)              # pretend slow download\n    return f\"{name}.jpg\"\n\nnames = [\"masala\", \"ginger\", \"lemon\", \"saffron\"]\n\nwith ThreadPoolExecutor(max_workers=4) as team:\n    for photo in team.map(download, names):\n        print(photo)",
+     "say": "Four waits overlap, so this takes about 0.3 seconds instead of 1.2. `team.map` gives the results in the same order as the list.",
+     "lang": "python",
+     "run": true,
+     "out": "masala.jpg\nginger.jpg\nlemon.jpg\nsaffron.jpg"
+    },
+    {
+     "title": "Protect a shared number",
+     "src": "from concurrent.futures import ThreadPoolExecutor\nfrom threading import Lock\nimport time\n\nsold = 0\npen = Lock()\n\ndef sell_cup(_):\n    global sold\n    with pen:                    # one thread at a time\n        now = sold\n        time.sleep(0.001)\n        sold = now + 1\n\nwith ThreadPoolExecutor(max_workers=8) as team:\n    list(team.map(sell_cup, range(50)))\n\nprint(\"cups sold:\", sold)",
+     "say": "Remove the `with pen:` line and you will get a number far below 50. Even better, let each thread return its result and add them up at the end. Then nothing is shared.",
+     "lang": "python",
+     "run": true,
+     "out": "cups sold: 50"
+    }
+   ]
+  },
+  {
+   "h": "Processes for heavy thinking",
+   "plain": "Threads do not speed up heavy sums in normal Python. The next topic explains why. For that you use **processes**. A process is a complete, separate Python program with its own memory. Four processes can use four processor cores at the same moment.\n\nThe tool looks almost the same as before: `ProcessPoolExecutor`. But there is a cost. Starting a process takes time, and data must be copied to it and back. So it helps only when each job is big enough.\n\nOne rule is important. Put the starting code under `if __name__ == \"__main__\":`. New processes import your file, and without this line they would start the work again.",
+   "like": "You open four kitchens instead of hiring helpers for one. Each has its own stove, so work is truly parallel. But carrying the ingredients to each kitchen takes effort.",
+   "code": [
+    {
+     "title": "Use more cores",
+     "src": "from concurrent.futures import ProcessPoolExecutor\n\ndef count_primes(limit):\n    found = 0\n    for n in range(2, limit):\n        if all(n % d for d in range(2, int(n ** 0.5) + 1)):\n            found += 1\n    return found\n\nif __name__ == \"__main__\":\n    limits = [10_000, 20_000, 30_000]\n    with ProcessPoolExecutor(max_workers=2) as kitchens:\n        results = list(kitchens.map(count_primes, limits))\n    for limit, found in zip(limits, results):\n        print(limit, \"->\", found, \"primes\")",
+     "say": "Each limit is a separate job for a separate Python process. The function must sit at the top level of the file, so the new process can find it.",
+     "lang": "python",
+     "run": true,
+     "out": "10000 -> 1229 primes\n20000 -> 2262 primes\n30000 -> 3245 primes"
+    }
+   ],
+   "table": {
+    "cols": [
+     "",
+     "Threads",
+     "Processes"
+    ],
+    "rows": [
+     [
+      "Memory",
+      "shared",
+      "separate, data is copied"
+     ],
+     [
+      "Start cost",
+      "small",
+      "bigger"
+     ],
+     [
+      "Good for",
+      "waiting",
+      "heavy sums"
+     ],
+     [
+      "Main danger",
+      "race conditions",
+      "copying big data"
+     ]
+    ]
+   }
+  },
+  {
+   "h": "The GIL, and what is changing",
+   "plain": "Normal Python has a rule called the **GIL**, the global interpreter lock. Only one thread can run Python code at any moment. The rule keeps Python's memory safe and simple.\n\nA thread lets go of the GIL while it waits. That is why threads help with web calls. A thread doing sums keeps it most of the time, so other threads must queue.\n\nSince Python 3.14 there is an officially supported second version, the **free-threaded build**. It has no GIL, so threads can do sums on many cores. It is a separate, optional install. It runs single-thread code roughly 5 to 10 percent slower, and some libraries are not ready for it. For now, learn the normal rules first.",
+   "like": "A kitchen with one knife. Many cooks can wait for pots together, but only one can chop. The new build gives each cook a knife.",
+   "code": [
+    {
+     "title": "Which Python am I using?",
+     "src": "import sys\n\nif sys._is_gil_enabled():\n    print(\"Normal build: one thread runs Python code at a time\")\nelse:\n    print(\"Free-threaded: threads can use many cores\")",
+     "say": "This check exists from Python 3.13 on. To try the other build, run `uv run --python 3.14t main.py`. The letter t stands for threaded.",
+     "lang": "python",
+     "run": true,
+     "out": "Normal build: one thread runs Python code at a time"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Your work",
+     "Reach for"
+    ],
+    "rows": [
+     [
+      "Few quick steps",
+      "plain code"
+     ],
+     [
+      "Many waits, async library",
+      "asyncio"
+     ],
+     [
+      "Many waits, normal library",
+      "ThreadPoolExecutor"
+     ],
+     [
+      "Heavy sums in Python",
+      "ProcessPoolExecutor"
+     ],
+     [
+      "Heavy sums on tables",
+      "NumPy or pandas"
+     ]
+    ]
+   },
+   "points": [
+    "No GIL does not mean no locks. Shared data still needs care, on every build.",
+    "Measure before and after. If the time did not drop, go back to the simple code."
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "title": "Async: don't stand and wait",
+   "blocks": [
+    {
+     "t": "box",
+     "x": "WAITING work (I/O)  vs  THINKING work (CPU)"
+    },
+    {
+     "t": "li",
+     "x": [
+      "waiting: web, database, files, AI models",
+      "thinking: big sums, photos"
+     ]
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "Start job",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "await",
+        "k": "decision",
+        "s": "pause here"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "Other job runs",
+        "k": "step"
+       },
+       {
+        "id": "d",
+        "c": 1,
+        "r": 1,
+        "t": "Come back",
+        "k": "out",
+        "s": "result ready"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c",
+        "l": "waiting"
+       },
+       {
+        "f": "c",
+        "t": "d"
+       }
+      ]
+     }
+    },
+    {
+     "t": "code",
+     "x": "async def main():\n    async with asyncio.TaskGroup() as tg:\n        a = tg.create_task(get(1))\n        b = tg.create_task(get(2))\n    print(a.result(), b.result())\nasyncio.run(main())"
+    },
+    {
+     "t": "li",
+     "x": [
+      "await, await, await in a row = __not__ faster",
+      "together = time of the ==slowest== one",
+      "gather -> list, same order as written",
+      "Semaphore(5) = only 5 at once"
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "One waiter, many tables. Never nap!"
+    }
+   ]
+  },
+  {
+   "title": "Threads, processes, GIL",
+   "blocks": [
+    {
+     "t": "tbl",
+     "cols": [
+      "tool",
+      "picture",
+      "for"
+     ],
+     "rows": [
+      [
+       "async",
+       "1 waiter",
+       "many waits"
+      ],
+      [
+       "threads",
+       "shared kitchen",
+       "waits, old libs"
+      ],
+      [
+       "processes",
+       "more kitchens",
+       "heavy sums"
+      ]
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Mistakes (check these first!)"
+    },
+    {
+     "t": "num",
+     "x": [
+      "forgot ==await== -> 'never awaited' warning",
+      "time.sleep in async -> everybody stops",
+      "async on pure sums -> no gain"
+     ]
+    },
+    {
+     "t": "p",
+     "x": "blocking function? -> asyncio.to_thread(f, x)"
+    },
+    {
+     "t": "h",
+     "x": "Shared data"
+    },
+    {
+     "t": "li",
+     "x": [
+      "two threads, same number -> lost update",
+      "name: ==race condition==, cure: Lock",
+      "best cure: return results, share nothing"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "GIL"
+    },
+    {
+     "t": "li",
+     "x": [
+      "1 thread runs Python code at a time",
+      "let go while waiting -> so web calls OK",
+      "3.14t = no GIL, optional, supported"
+     ]
+    },
+    {
+     "t": "box",
+     "x": "processes need: `if __name__ == \"__main__\":`"
+    },
+    {
+     "t": "trick",
+     "x": "Wait -> async. Weight -> processes."
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Choose the right tool",
+   "level": "easy",
+   "task": "Write `choose_tool(kind, jobs, has_async_library)`. The `kind` is `\"waiting\"` or `\"thinking\"`. The `jobs` value is how many jobs there are. Return `\"plain\"` if there is only one job. For waiting work, return `\"async\"` if there is an async library, else `\"threads\"`. For thinking work, return `\"processes\"`.",
+   "starter": "def choose_tool(kind, jobs, has_async_library):\n    # TODO: return \"plain\", \"async\", \"threads\" or \"processes\"\n    return \"plain\"",
+   "hint": "One rule beats all the others, whatever the kind of work is. Check that one before anything else.",
+   "solution": "def choose_tool(kind, jobs, has_async_library):\n    if jobs <= 1:\n        return \"plain\"\n    if kind == \"thinking\":\n        return \"processes\"\n    if has_async_library:\n        return \"async\"\n    return \"threads\"",
+   "tests": "assert choose_tool(\"waiting\", 1, True) == \"plain\", \"one job has nothing to overlap with\"\nassert choose_tool(\"thinking\", 1, False) == \"plain\", \"one heavy job stays plain too\"\nassert choose_tool(\"waiting\", 50, True) == \"async\", \"many waits with an async library: async\"\nassert choose_tool(\"waiting\", 50, False) == \"threads\", \"many waits, normal library: threads\"\nassert choose_tool(\"thinking\", 8, False) == \"processes\", \"heavy sums need more cores\"\nassert choose_tool(\"thinking\", 8, True) == \"processes\", \"an async library does not speed up sums\""
+  },
+  {
+   "title": "Await every price",
+   "level": "medium",
+   "task": "Write `async def total_bill(get_price, items)`. Here `get_price(item)` is an async function that gives the price of one item, or `None` if the item is not sold. Add up the prices and return the total. Skip items that are not sold. The helper `run_now` is given, so you can try your function without starting an event loop.",
+   "starter": "def run_now(job):\n    \"\"\"Run a coroutine that never truly waits, and return its result.\"\"\"\n    try:\n        job.send(None)\n    except StopIteration as done:\n        return done.value\n    raise RuntimeError(\"this job really waits, use asyncio.run\")\n\nasync def total_bill(get_price, items):\n    # TODO: get each price, skip None, return the total\n    return 0",
+   "hint": "Calling an async function gives you a job, not a number. Which word turns the job into its result? And remember that a price of 0 is not the same as no price.",
+   "solution": "def run_now(job):\n    \"\"\"Run a coroutine that never truly waits, and return its result.\"\"\"\n    try:\n        job.send(None)\n    except StopIteration as done:\n        return done.value\n    raise RuntimeError(\"this job really waits, use asyncio.run\")\n\nasync def total_bill(get_price, items):\n    total = 0\n    for item in items:\n        price = await get_price(item)\n        if price is not None:\n            total += price\n    return total",
+   "tests": "_menu = {\"masala\": 15, \"ginger\": 20, \"water\": 0}\n_asked = []\nasync def _get_price(item):\n    _asked.append(item)\n    return _menu.get(item)\nassert run_now(total_bill(_get_price, [\"masala\", \"ginger\"])) == 35, \"15 + 20 should be 35. Did you await each price?\"\nassert run_now(total_bill(_get_price, [\"masala\", \"pizza\", \"masala\"])) == 30, \"skip items whose price is None\"\nassert run_now(total_bill(_get_price, [])) == 0, \"an empty list costs 0\"\n_asked.clear()\nassert run_now(total_bill(_get_price, [\"water\", \"ginger\"])) == 20, \"free water adds 0\"\nassert _asked == [\"water\", \"ginger\"], \"ask for each item exactly once, in order\""
+  },
+  {
+   "title": "Build a tiny event loop",
+   "level": "stretch",
+   "task": "An event loop gives each job a short turn. Build one with generators. Write `run_all(jobs)`. The `jobs` are generators that `yield` a text for each step. Give the first job one step, then the second, and so on. Then start again from the first job. Leave out jobs that are finished. Return a list of all texts in the order they came.",
+   "starter": "def run_all(jobs):\n    log = []\n    for job in jobs:\n        # TODO: this finishes one job before it starts the next\n        for step in job:\n            log.append(step)\n    return log",
+   "hint": "Think of people in a line who may each ask one question. After the question, where does a person go if they have more to ask? You used a tool for that in the problem solving unit.",
+   "solution": "from collections import deque\n\ndef run_all(jobs):\n    log = []\n    line = deque(jobs)\n    while line:\n        job = line.popleft()\n        try:\n            log.append(next(job))\n        except StopIteration:\n            continue\n        line.append(job)\n    return log",
+   "tests": "def _job(name, steps):\n    for n in range(1, steps + 1):\n        yield f\"{name}{n}\"\nassert run_all([]) == [], \"no jobs means an empty list\"\nassert run_all([_job(\"a\", 3)]) == [\"a1\", \"a2\", \"a3\"], \"a single job runs to its end\"\n_got = run_all([_job(\"a\", 2), _job(\"b\", 2)])\nassert _got == [\"a1\", \"b1\", \"a2\", \"b2\"], f\"jobs should take turns, but the order was {_got}\"\n_got = run_all([_job(\"a\", 1), _job(\"b\", 3), _job(\"c\", 2)])\nassert _got == [\"a1\", \"b1\", \"c1\", \"b2\", \"c2\", \"b3\"], f\"finished jobs should drop out, but the order was {_got}\"\nassert run_all([_job(\"a\", 0), _job(\"b\", 1)]) == [\"b1\"], \"a job may have no steps at all\""
+  }
+ ],
+ "project": {
+  "title": "Fast price checker",
+  "brief": "Fetch data for ten cities or suppliers from a real API, first one by one and then together. Show how much time you saved.",
+  "steps": [
+   "Reuse the weather API from the APIs unit. Make a list of ten cities with latitude and longitude.",
+   "Write a normal version with `httpx.Client` and measure it with `time.perf_counter`.",
+   "Write an async version with `httpx.AsyncClient` and a `TaskGroup`.",
+   "Add a `Semaphore`, so that at most three calls run at once.",
+   "If one city fails, keep the other nine and print which one failed.",
+   "Write down both times and explain the difference in two sentences."
+  ],
+  "done": [
+   "The async version is clearly faster, and you can say why.",
+   "A wrong address for one city does not lose the other results.",
+   "There are never more than three calls open at once."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Your script calls 200 web APIs one after another. Why is it slow?",
+   "o": [
+    "The CPU is too weak",
+    "Python lists are slow",
+    "The GIL blocks all internet traffic",
+    "It mostly waits for replies"
+   ],
+   "a": 3,
+   "why": "Web calls are waiting work, so overlapping the waits makes the script much faster."
+  },
+  {
+   "q": "Three lines, each with `await fetch(...)`, take 1 second each. What is the total time?",
+   "o": [
+    "About 3 seconds",
+    "About 1 second",
+    "About 0 seconds",
+    "It depends on how many cores you have"
+   ],
+   "a": 0,
+   "why": "Each await finishes before the next line starts. Use gather or a TaskGroup to overlap them."
+  },
+  {
+   "q": "What does `time.sleep(5)` do inside an `async def`?",
+   "o": [
+    "Pauses only that job while the others carry on",
+    "Raises an error at once",
+    "Freezes every job on the event loop",
+    "Moves the job to a thread"
+   ],
+   "a": 2,
+   "why": "It never hands control back to the loop, so nobody else can run. Use `await asyncio.sleep(5)`."
+  },
+  {
+   "q": "You must run heavy pure Python sums on four cores with normal Python. What do you use?",
+   "o": [
+    "ThreadPoolExecutor",
+    "ProcessPoolExecutor",
+    "asyncio.gather",
+    "A Semaphore"
+   ],
+   "a": 1,
+   "why": "Each process has its own Python and its own GIL, so they can work at the same moment."
+  },
+  {
+   "q": "Two threads add to the same total and some sales go missing. What is this called?",
+   "o": [
+    "A deadlock",
+    "A timeout",
+    "A race condition",
+    "A memory leak"
+   ],
+   "a": 2,
+   "why": "Both threads read the old value, so one update overwrites the other. A lock prevents it."
+  },
+  {
+   "q": "What is true about the free-threaded build of Python 3.14?",
+   "o": [
+    "It is supported, but it is a separate optional build",
+    "It is the default for everyone",
+    "It removes the need for locks",
+    "It makes every program run twice as fast on one thread"
+   ],
+   "a": 0,
+   "why": "You choose it yourself. Shared data still needs locks, and single-thread code runs a little slower on it."
+  }
+ ],
+ "interview": [
+  {
+   "q": "When do you use async, threads or processes?",
+   "a": "I first ask whether the program is waiting or computing. For many waits with async libraries, I use asyncio. For waits with ordinary blocking libraries, I use a thread pool. For heavy Python computation, I use processes, because each one has its own interpreter and can use another core."
+  },
+  {
+   "q": "What is the GIL?",
+   "a": "It is a lock in standard CPython that lets only one thread run Python code at a time. Threads release it while waiting for I/O, so they still help with network work. They do not speed up pure Python calculations. Python 3.14 also has an officially supported free-threaded build without it, but that is optional."
+  },
+  {
+   "q": "What is the difference between gather and TaskGroup?",
+   "a": "Both run several coroutines at the same time. Gather returns a list of results, and by default, if one fails, the others keep running. A TaskGroup cancels the remaining tasks and raises the errors together. I prefer TaskGroup when the jobs belong together, because nothing is left running."
+  },
+  {
+   "q": "A FastAPI service gets slow when many users arrive. What could be wrong?",
+   "a": "I would look for blocking code inside async routes, such as time dot sleep, the requests library or a normal database driver. One such call stops the whole event loop. I would switch to an async library, or make the route a plain def so it runs in a thread. Then I would measure again."
+  }
+ ],
+ "recall": [
+  "Waiting work: async or threads. Thinking work: processes.",
+  "`await` means: I may pause here, others can go on.",
+  "Start jobs together, or async gives no speed.",
+  "Never block the event loop with a slow normal call.",
+  "Shared data in threads needs a lock.",
+  "The GIL lets one thread run Python code at a time."
+ ],
+ "ai": {
+  "prompt": "I am learning async, threads and processes in Python. Describe one real task at a time, for example 'download 500 photos' or 'check 10 million numbers'. Ask me whether it is waiting or thinking work and which tool fits. If I am wrong, ask a question that leads me to the reason. Do not tell me the answer. After six tasks, give me a short async program with one bug to find.",
+  "check": "Run any async code it gives you. Watch for `time.sleep` or the `requests` library inside `async def`, and for claims that threads speed up heavy sums on normal Python. Both are common errors in AI replies."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Async and concurrency",
+    "sub": "Do more while you wait",
+    "say": [
+     {
+      "c": "Meera's app asks forty suppliers for their prices, one after another."
+     },
+     {
+      "c": "It takes forty seconds, and nearly all of it is waiting."
+     },
+     {
+      "c": "Let us stop standing in line."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "Waiting or thinking?",
+    "left": {
+     "h": "Waiting",
+     "items": [
+      "Web calls",
+      "Databases",
+      "AI models"
+     ]
+    },
+    "right": {
+     "h": "Thinking",
+     "items": [
+      "Big sums",
+      "Resizing photos"
+     ]
+    },
+    "say": [
+     {
+      "c": "Some work is waiting. You asked a website, and you sit until it replies."
+     },
+     {
+      "c": "Other work is thinking. The processor is busy the whole time with heavy sums."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "One waiter, many tables",
+    "pairs": [
+     [
+      "Waiter",
+      "Event loop"
+     ],
+     [
+      "Table",
+      "Job"
+     ],
+     [
+      "Food is cooking",
+      "await"
+     ]
+    ],
+    "say": [
+     {
+      "c": "The event loop is one waiter who looks after every table."
+     },
+     {
+      "c": "A job is a table with an order."
+     },
+     {
+      "c": "Await means the food is cooking, so the waiter moves on."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Code that can pause",
+    "src": "async def fetch(city):\n    await asyncio.sleep(1)\n    return city\n\nasyncio.run(main())",
+    "hl": [
+     [
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      5
+     ]
+    ],
+    "say": [
+     {
+      "c": "Async def makes a function that is able to pause."
+     },
+     {
+      "c": "Await marks the spot where it waits, so others can run."
+     },
+     {
+      "c": "This line starts the event loop with your main job."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Start them together",
+    "src": "async def main():\n    async with asyncio.TaskGroup() as tg:\n        a = tg.create_task(fetch(\"Delhi\"))\n        b = tg.create_task(fetch(\"Pune\"))\n    print(a.result(), b.result())",
+    "hl": [
+     [
+      2
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5
+     ]
+    ],
+    "out": "Delhi Pune",
+    "say": [
+     {
+      "c": "A task group is a safe box for jobs that belong together."
+     },
+     {
+      "c": "Both jobs start at once, so their waits overlap."
+     },
+     {
+      "c": "When the block ends, both are done, in one second and not two."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Three common mistakes",
+    "items": [
+     "Forgetting await",
+     "Blocking the event loop",
+     "Using async for heavy sums"
+    ],
+    "say": [
+     {
+      "c": "If you forget await, the job never runs at all."
+     },
+     {
+      "c": "A normal sleep freezes the one waiter, and everyone stops."
+     },
+     {
+      "c": "And async does not speed up heavy sums, because nothing is waiting."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "Pick the right tool",
+    "boxes": [
+     {
+      "name": "async",
+      "value": "many waits"
+     },
+     {
+      "name": "threads",
+      "value": "old libraries"
+     },
+     {
+      "name": "processes",
+      "value": "heavy sums"
+     }
+    ],
+    "say": [
+     {
+      "c": "Many waits, and a library that supports async? Use async."
+     },
+     {
+      "c": "Many waits, but an ordinary library? Use a small team of threads."
+     },
+     {
+      "c": "Heavy sums? Use processes. Each one is a separate Python on another core."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Why not threads for sums?",
+    "items": [
+     "GIL: one thread runs at a time",
+     "Free-threaded build: optional"
+    ],
+    "say": [
+     {
+      "c": "Normal Python has a lock called the GIL. Only one thread runs Python code at a time.",
+      "v": "Normal Python has a lock called the gill. Only one thread runs Python code at a time."
+     },
+     {
+      "c": "A newer build has no such lock. It is optional, so learn the normal rules first."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Waiting or thinking? Ask first",
+     "Overlap the waits",
+     "Heavy sums need processes"
+    ],
+    "say": [
+     {
+      "c": "First ask if the program is waiting or thinking."
+     },
+     {
+      "c": "Overlap the waits by starting jobs together."
+     },
+     {
+      "c": "For heavy thinking, use more processes."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Python docs: coroutines and tasks",
+   "u": "https://docs.python.org/3/library/asyncio-task.html"
+  },
+  {
+   "t": "Python docs: concurrent.futures",
+   "u": "https://docs.python.org/3/library/concurrent.futures.html"
+  },
+  {
+   "t": "Python docs: free-threaded Python",
+   "u": "https://docs.python.org/3/howto/free-threading-python.html"
+  },
+  {
+   "t": "FastAPI: concurrency and async",
+   "u": "https://fastapi.tiangolo.com/async/"
+  }
+ ]
+}

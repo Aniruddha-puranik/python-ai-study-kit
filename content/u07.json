@@ -1,0 +1,1136 @@
+{
+ "n": 7,
+ "id": "project-git",
+ "stage": 2,
+ "title": "Projects, packages and Git",
+ "minutes": 75,
+ "idea": "Turn a loose script into a real project: split into files, with its own packages, hidden secrets and a saved history.",
+ "hook": "Meera's program is now one file with 400 lines. Her cousin Arjun wants to help, but it will not run on his laptop. Yesterday Meera deleted a function by mistake, and the old version was gone. It is time to work the way developers do.",
+ "outcomes": [
+  "Split a program into modules and import them",
+  "Create a project with uv, add a package and run it",
+  "Keep passwords and keys out of your code",
+  "Save your work with Git and share it through a pull request"
+ ],
+ "jobskill": "In your first week you will clone a repo, set up its environment and open a pull request.",
+ "topics": [
+  {
+   "h": "Import: use code that already exists",
+   "plain": "You do not have to write everything yourself. Python comes with a big set of ready tools called the **standard library**. You used some of them in unit 6, such as `csv` and `json`.\n\nA **module** is one Python file full of code you can reuse. The `import` line loads it.\n\nAfter `import math`, you write `math.ceil`, so it is clear where the tool came from. With `from datetime import date` you take one name out and use it directly.\n\nPut your imports at the top of the file. A reader can then see at once what the file depends on.",
+   "like": "A kitchen has drawers. `import math` brings the whole drawer to your table. `from math import ceil` takes out just one spoon.",
+   "code": [
+    {
+     "title": "Three ways to import",
+     "src": "import math\nfrom datetime import date\nimport statistics as stats\n\ncups = 50\nprint(math.ceil(cups / 12), \"packs of 12 cups\")\n\nopened = date(2024, 8, 15)\nprint(opened.strftime(\"%d %B %Y\"))\n\nprint(stats.mean([120, 90, 150]))",
+     "out": "5 packs of 12 cups\n15 August 2024\n120",
+     "run": true,
+     "say": "`math.ceil` rounds up, because you cannot buy part of a pack. `strftime` turns a date into text in the shape you ask for. `as stats` gives a long name a short nickname.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "Avoid `from math import *`. It brings in many names, and nobody can see where they came from."
+   ],
+   "trap": {
+    "bad": "# your file is named random.py\nimport random\nprint(random.randint(1, 6))\n# AttributeError",
+    "good": "# rename your file to dice.py\nimport random\nprint(random.randint(1, 6))",
+    "why": "Python looks in your own folder first, so it imports your file instead of the real `random`. Never name a file after a module you use."
+   }
+  },
+  {
+   "h": "Split your program into your own modules",
+   "plain": "Any Python file you write is already a module. If you save `prices.py`, another file in the same folder can say `import prices`.\n\nGive each file one job. One holds prices, one saves orders, and `main.py` starts the program. A folder of modules that belong together is called a **package**.\n\nImporting a file runs it from top to bottom. That is a problem if the file also prints things or starts a program.\n\nThe line `if __name__ == \"__main__\":` solves this. Python sets `__name__` to `\"__main__\"` only in the file you started. So that block is skipped when the file is imported.",
+   "like": "A restaurant has a tea counter, a snack counter and a cash desk. Each does one job, and the manager calls on them when needed.",
+   "code": [
+    {
+     "title": "prices.py",
+     "src": "\"\"\"Prices and bills for Chai Corner.\"\"\"\n\nMENU = {\"chai\": 20, \"samosa\": 15}\n\ndef bill(items):\n    total = 0\n    for item in items:\n        total = total + MENU[item]\n    return total\n\nif __name__ == \"__main__\":\n    print(\"Quick check:\", bill([\"chai\", \"chai\"]))",
+     "out": "Quick check: 40",
+     "run": true,
+     "say": "Here we ran `prices.py` directly, so the quick check printed. The name `MENU` is in capitals to tell readers it is a fixed setting.",
+     "lang": "python"
+    },
+    {
+     "title": "main.py, in the same folder",
+     "src": "import prices\nfrom prices import bill\n\nprint(prices.MENU[\"samosa\"])\nprint(bill([\"chai\", \"samosa\"]))",
+     "run": false,
+     "say": "The quick check does not print this time, because `prices.py` was imported and not started. Note that you import `prices`, without `.py`.",
+     "lang": "python",
+     "out": "15\n35"
+    }
+   ],
+   "diagram": {
+    "title": "One job per file",
+    "caption": "The start file brings in the others, and each one can be tested alone.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "p",
+      "c": 0,
+      "r": 0,
+      "t": "prices.py",
+      "k": "store",
+      "s": "menu and bills"
+     },
+     {
+      "id": "s",
+      "c": 1,
+      "r": 0,
+      "t": "storage.py",
+      "k": "store",
+      "s": "load and save"
+     },
+     {
+      "id": "r",
+      "c": 2,
+      "r": 0,
+      "t": "report.py",
+      "k": "store",
+      "s": "daily totals"
+     },
+     {
+      "id": "m",
+      "c": 1,
+      "r": 1,
+      "t": "main.py",
+      "k": "start",
+      "s": "imports and starts"
+     },
+     {
+      "id": "o",
+      "c": 1,
+      "r": 2,
+      "t": "the running app",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "p",
+      "t": "m",
+      "l": "import"
+     },
+     {
+      "f": "s",
+      "t": "m",
+      "l": "import"
+     },
+     {
+      "f": "r",
+      "t": "m",
+      "l": "import"
+     },
+     {
+      "f": "m",
+      "t": "o",
+      "l": "run"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Virtual environments: a room for each project",
+   "plain": "Beyond the standard library, people share hundreds of thousands of extra packages on a site called **PyPI**. You can add them to your projects.\n\nNow imagine two projects on one laptop. The older one needs version 1 of a package. The newer one needs version 2. If both share one place, one of them breaks.\n\nA **virtual environment** fixes this. It is a private folder that holds the packages for one project only. It is usually called `.venv`.\n\nYou never edit this folder or share it. It can be deleted and built again at any time. The tool in the next topic does that for you.",
+   "like": "Each flat in a building has its own kitchen. Your neighbour can change their stove without spoiling your dinner.",
+   "code": [
+    {
+     "title": "Which Python am I using?",
+     "src": "uv run python -c \"import sys; print(sys.prefix)\"",
+     "run": false,
+     "say": "`uv run` comes in the next topic, and `-c` runs the code in the quotes. `sys.prefix` is the folder of the Python in use. Inside a project it points to that project's own `.venv`.",
+     "lang": "bash",
+     "out": "/home/meera/chai-app/.venv"
+    }
+   ],
+   "diagram": {
+    "title": "Two projects, no fights",
+    "caption": "Each project has its own packages, so the versions never meet.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "billing-app",
+      "k": "start",
+      "s": "an older project"
+     },
+     {
+      "id": "b",
+      "c": 1,
+      "r": 0,
+      "t": "chai-app",
+      "k": "start",
+      "s": "a newer project"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 1,
+      "t": ".venv",
+      "k": "store",
+      "s": "only for billing-app"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 1,
+      "t": ".venv",
+      "k": "store",
+      "s": "only for chai-app"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 2,
+      "t": "package 1.0",
+      "k": "out"
+     },
+     {
+      "id": "f",
+      "c": 1,
+      "r": 2,
+      "t": "package 2.0",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "c"
+     },
+     {
+      "f": "b",
+      "t": "d"
+     },
+     {
+      "f": "c",
+      "t": "e"
+     },
+     {
+      "f": "d",
+      "t": "f"
+     }
+    ]
+   },
+   "points": [
+    "Older guides use `python -m venv .venv` and `pip install`. The idea is the same."
+   ]
+  },
+  {
+   "h": "uv: start, add, run",
+   "plain": "**uv** is a fast tool that looks after your project. You installed it in unit 1. Three commands cover most days.\n\n`uv init` makes a new project folder with a starter file. `uv add` downloads a package and writes it down as something your project needs. `uv run` runs your code inside the project's own environment.\n\nYou do not have to switch the environment on. The first `uv run` or `uv add` creates `.venv`, and later ones keep it up to date.\n\nWhen Arjun gets a copy of the project, he types `uv run main.py`. uv then installs the same packages for him.",
+   "like": "uv is like a good kitchen helper. You name the dish, and they set up the counter, buy what is missing and keep the shopping list correct.",
+   "code": [
+    {
+     "title": "From nothing to a running project",
+     "src": "uv init --no-package chai-app\ncd chai-app\nuv run main.py\n\nuv add rich\nuv add --dev pytest\nuv run main.py",
+     "run": false,
+     "say": "`--no-package` gives the simple layout with one `main.py`, which suits a first app. `rich` prints tidy tables in the terminal. `--dev` marks a tool only developers need.",
+     "lang": "bash",
+     "out": "Hello from chai-app!"
+    },
+    {
+     "title": "main.py, using the new package",
+     "src": "from rich.console import Console\nfrom rich.table import Table\n\ntable = Table(title=\"Chai Corner\")\ntable.add_column(\"Item\")\ntable.add_column(\"Price\")\ntable.add_row(\"masala chai\", \"Rs 20\")\ntable.add_row(\"samosa\", \"Rs 15\")\n\nConsole().print(table)",
+     "run": false,
+     "say": "The package is imported just like a standard module. Run it with `uv run main.py`, because plain `python main.py` may not find `rich`.",
+     "lang": "python",
+     "out": "      Chai Corner\n┏━━━━━━━━━━━━━┳━━━━━━━┓\n┃ Item        ┃ Price ┃\n┡━━━━━━━━━━━━━╇━━━━━━━┩\n│ masala chai │ Rs 20 │\n│ samosa      │ Rs 15 │\n└─────────────┴───────┘"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Command",
+     "What it does"
+    ],
+    "rows": [
+     [
+      "uv init name",
+      "new project"
+     ],
+     [
+      "uv add rich",
+      "add a package"
+     ],
+     [
+      "uv remove rich",
+      "take it out"
+     ],
+     [
+      "uv run main.py",
+      "run in the project"
+     ],
+     [
+      "uv sync",
+      "install what is listed"
+     ]
+    ]
+   },
+   "points": [
+    "Plain `uv init` makes a project with a `src` folder, ready to be shared as a package. You run that one by its name: `uv run chai-app`.",
+    "Before adding a package, check its name and its PyPI page. Fake packages with similar names do exist."
+   ]
+  },
+  {
+   "h": "pyproject.toml: the project's ID card",
+   "plain": "Every modern Python project has a file called `pyproject.toml`. It holds the project's name, the Python version it needs, and the packages it uses. Tools such as uv, pytest and ruff read their settings from it.\n\nWhen you run `uv add rich`, uv writes a line there. It says \"version 15 or newer is fine\".\n\nA second file, `uv.lock`, records the exact version of every package that was installed. This is why your laptop, Arjun's laptop and the server all get the same thing.\n\nYou may edit `pyproject.toml`. Never edit `uv.lock` by hand. Save both in Git.",
+   "like": "The first file is the recipe: \"some milk, some tea leaves\". The lock file is the exact bill from the shop: which brand, which size, which batch.",
+   "code": [
+    {
+     "title": "pyproject.toml",
+     "src": "[project]\nname = \"chai-app\"\nversion = \"0.1.0\"\ndescription = \"Orders and bills for Chai Corner\"\nreadme = \"README.md\"\nrequires-python = \">=3.14\"\ndependencies = [\n    \"rich>=15.0.0\",\n]\n\n[dependency-groups]\ndev = [\n    \"pytest>=9.2.0\",\n]",
+     "run": false,
+     "say": "`dependencies` is what the app needs to run. The `dev` group is only for people who work on the code. Your version numbers may be newer.",
+     "lang": "toml"
+    },
+    {
+     "title": "Python can read it too",
+     "src": "import tomllib\n\ntext = \"\"\"\n[project]\nname = \"chai-app\"\ndependencies = [\"rich>=15.0.0\"]\n\"\"\"\n\ndata = tomllib.loads(text)\nprint(data[\"project\"][\"name\"])\nprint(data[\"project\"][\"dependencies\"])",
+     "out": "chai-app\n['rich>=15.0.0']",
+     "run": true,
+     "say": "TOML is a simple settings format. `tomllib` turns it into nested dicts, just like `json.loads` does for JSON.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "What uv add does",
+    "caption": "One command updates the wish list, the exact list and the installed packages.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "uv add rich",
+      "k": "start",
+      "s": "you type this"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "pyproject.toml",
+      "k": "store",
+      "s": "what you asked for"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "uv.lock",
+      "k": "store",
+      "s": "exact versions"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": ".venv",
+      "k": "store",
+      "s": "installed packages"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "uv run main.py",
+      "k": "out",
+      "s": "ready to use"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Secrets stay out of the code",
+   "plain": "Later your app will need a **secret**, such as a database password or the key for an AI service. Anyone who has the key can use it, and you pay the bill.\n\nSo never type a secret into a Python file. Code gets shared, and shared code gets read by strangers and by robots that hunt for keys.\n\nPut it in a file called `.env`, next to your project. When the app starts, uv turns those lines into **environment variables**. These are named values that live outside your code. Python reads them from `os.environ`.\n\nThen tell Git to ignore `.env`. You will see how in the example.",
+   "like": "You do not print your ATM PIN on the card. The card can be seen by anybody, so the PIN stays somewhere else.",
+   "code": [
+    {
+     "title": ".env (never share this file)",
+     "src": "CHAI_API_KEY=paste-your-own-key-here\nSHOP_NAME=Chai Corner",
+     "run": false,
+     "say": "One name and one value on each line. Share a copy named `.env.example` with empty values, so others know what to fill in.",
+     "lang": "text"
+    },
+    {
+     "title": ".gitignore",
+     "src": ".env\n.venv/\n__pycache__/",
+     "run": false,
+     "say": "Git skips every file named here. The file that uv makes for you does not list `.env`, so add that line yourself.",
+     "lang": "text"
+    },
+    {
+     "title": "Start the app with the secrets loaded",
+     "src": "uv run --env-file .env main.py",
+     "run": false,
+     "say": "uv reads the file and hands the values to your program.",
+     "lang": "bash"
+    },
+    {
+     "title": "Read a secret in Python",
+     "src": "import os\n\nos.environ[\"SHOP_NAME\"] = \"Chai Corner\"  # pretend .env did this\n\nprint(os.environ[\"SHOP_NAME\"])\n\nkey = os.environ.get(\"CHAI_API_KEY\")\nif key is None:\n    print(\"CHAI_API_KEY is missing. Add it to your .env file\")",
+     "out": "Chai Corner\nCHAI_API_KEY is missing. Add it to your .env file",
+     "run": true,
+     "say": "`os.environ` behaves like a dict of strings. Check for a missing key when the app starts, so the message is clear.",
+     "lang": "python"
+    }
+   ],
+   "trap": {
+    "bad": "API_KEY = \"k-93hf72\"  # typed in the code",
+    "good": "import os\nAPI_KEY = os.environ[\"CHAI_API_KEY\"]",
+    "why": "Git keeps old versions, so deleting the line later does not remove the key. If a key leaks, cancel it at once and make a new one."
+   }
+  },
+  {
+   "h": "Git: save points for your code",
+   "plain": "**Git** keeps the history of your project. Each save point is called a **commit**. It records what the files looked like, who changed them, when and why. You can go back to any of them.\n\nSaving takes two steps. `git add` chooses which changes go into the next commit. This waiting area is called **staging**. `git commit` then stores them with a short message.\n\nMake small commits that each do one thing. Write the message like an order: \"Fix wrong total for empty bill\".\n\nThe folder with its history is called a **repository**, or repo. `uv init` usually makes one for you. In any other folder, run `git init` first.",
+   "like": "Packing a parcel: you put chosen things in the box (add), then seal it and write a label (commit). Sealed parcels are kept on a shelf in order.",
+   "code": [
+    {
+     "title": "Your first two commits",
+     "src": "git status --short\ngit add .\ngit commit -m \"Print a welcome message\"\n\n# ... you edit main.py ...\ngit diff\ngit add main.py\ngit commit -m \"Show ginger chai price\"\n\ngit log --oneline",
+     "run": false,
+     "say": "`status` shows what changed, and `diff` shows the exact lines. `git add .` stages everything not ignored, so look at `status` first. `log` lists the save points, newest first. The output of `diff` is left out below.",
+     "lang": "bash",
+     "out": "?? .gitignore\n?? main.py\n[main (root-commit) 3c63182] Print a welcome message\n 2 files changed, 4 insertions(+)\n[main 2ddc6f8] Show ginger chai price\n 1 file changed, 1 insertion(+)\n2ddc6f8 Show ginger chai price\n3c63182 Print a welcome message"
+    }
+   ],
+   "table": {
+    "cols": [
+     "I want to...",
+     "Command"
+    ],
+    "rows": [
+     [
+      "see what changed",
+      "git status"
+     ],
+     [
+      "see the exact lines",
+      "git diff"
+     ],
+     [
+      "unstage a file",
+      "git restore --staged f.py"
+     ],
+     [
+      "undo a saved commit",
+      "git revert <id>"
+     ]
+    ]
+   },
+   "diagram": {
+    "title": "Where your changes live",
+    "caption": "A change is only safe in the history after the commit.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "working folder",
+      "k": "start",
+      "s": "you edit files here"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "staging area",
+      "k": "step",
+      "s": "chosen for next commit"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "local history",
+      "k": "store",
+      "s": "commits on your laptop"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "GitHub",
+      "k": "out",
+      "s": "a copy others can see"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b",
+      "l": "git add"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "git commit"
+     },
+     {
+      "f": "c",
+      "t": "d",
+      "l": "git push"
+     }
+    ]
+   },
+   "points": [
+    "Install Git once from git-scm.com. Type `git --version` to check that it works.",
+    "Before your first commit, tell Git who you are: `git config --global user.name \"Meera\"`, then the same with `user.email`.",
+    "`git restore main.py` throws away your unsaved edits in that file for good. Be sure before you use it."
+   ]
+  },
+  {
+   "h": "Branches, GitHub and pull requests",
+   "plain": "**GitHub** is a website that stores Git repos, so a team can share them. `git push` sends your commits there. `git pull` brings other people's commits to you.\n\nThe main version of the code lives on a **branch** called `main`. You do not try new ideas there. You make your own branch, which is a separate line of commits. Main stays working while you experiment.\n\nWhen your work is ready, you open a **pull request**, or PR. It says: here are my changes, please look at them. Someone reviews it and may ask for fixes. Then it is merged into `main`.",
+   "like": "It is like a shared family recipe book. You try your new version on a separate sheet and the family tastes it. Only then does it go into the book.",
+   "code": [
+    {
+     "title": "A new feature, start to finish",
+     "src": "git switch main\ngit pull\ngit switch -c add-samosa\n\n# ... edit and test ...\ngit add main.py\ngit commit -m \"Add samosa to the menu\"\ngit push -u origin add-samosa\n\n# open the pull request on github.com\n# after it is merged:\ngit switch main\ngit pull\ngit branch -d add-samosa",
+     "run": false,
+     "say": "`switch -c` creates a branch and moves you to it. `origin` is the nickname for the copy on GitHub. `-u` links the two, so next time `git push` is enough. The first push asks you to sign in to GitHub.",
+     "lang": "bash"
+    },
+    {
+     "title": "Put a project on GitHub the first time",
+     "src": "git branch -M main\ngit remote add origin https://github.com/YOUR-NAME/chai-app.git\ngit push -u origin main",
+     "run": false,
+     "say": "First create an empty repository on github.com and copy its address. The first line makes sure your branch is called `main`.",
+     "lang": "bash"
+    }
+   ],
+   "diagram": {
+    "title": "The life of a change",
+    "caption": "Work goes round this path for each feature, in every team.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "main",
+      "k": "start",
+      "s": "always works"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "new branch",
+      "k": "step",
+      "s": "git switch -c"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "commit and push",
+      "k": "step",
+      "s": "small steps"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "pull request",
+      "k": "step",
+      "s": "ask for a review"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Approved?",
+      "k": "decision"
+     },
+     {
+      "id": "f",
+      "c": 0,
+      "r": 5,
+      "t": "merge into main",
+      "k": "out",
+      "s": "delete the branch"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "f",
+      "l": "yes"
+     },
+     {
+      "f": "e",
+      "t": "c",
+      "l": "fix",
+      "back": true
+     }
+    ]
+   },
+   "points": [
+    "A **merge conflict** means two people changed the same lines. Git marks both versions. You choose the right text, delete the marks and commit."
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "title": "Project set-up",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Words"
+    },
+    {
+     "t": "li",
+     "x": [
+      "module = 1 .py file",
+      "package = folder of modules",
+      "PyPI = shop of free packages",
+      ".venv = private room for 1 project"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "uv in 3 moves"
+    },
+    {
+     "t": "code",
+     "x": "uv init --no-package chai-app\nuv add rich\nuv run main.py"
+    },
+    {
+     "t": "trick",
+     "x": "I-A-R -> Init, Add, Run"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "file",
+      "holds",
+      "in Git?"
+     ],
+     "rows": [
+      [
+       "pyproject.toml",
+       "what I need",
+       "yes"
+      ],
+      [
+       "uv.lock",
+       "exact versions",
+       "yes"
+      ],
+      [
+       ".venv",
+       "installed stuff",
+       "==no=="
+      ],
+      [
+       ".env",
+       "secrets",
+       "==NEVER=="
+      ]
+     ]
+    },
+    {
+     "t": "code",
+     "x": "if __name__ == \"__main__\":\n    main()   # only when started"
+    },
+    {
+     "t": "box",
+     "x": "key leaked? -> cancel it first, then clean up"
+    },
+    {
+     "t": "p",
+     "x": "read secret: os.environ[\"NAME\"]"
+    }
+   ]
+  },
+  {
+   "title": "Git on one page",
+   "blocks": [
+    {
+     "t": "dia",
+     "d": {
+      "cols": 1,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "edit files",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 0,
+        "r": 1,
+        "t": "staging",
+        "k": "step"
+       },
+       {
+        "id": "c",
+        "c": 0,
+        "r": 2,
+        "t": "history",
+        "k": "store"
+       },
+       {
+        "id": "d",
+        "c": 0,
+        "r": 3,
+        "t": "GitHub",
+        "k": "out"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b",
+        "l": "add"
+       },
+       {
+        "f": "b",
+        "t": "c",
+        "l": "commit"
+       },
+       {
+        "f": "c",
+        "t": "d",
+        "l": "push"
+       }
+      ]
+     }
+    },
+    {
+     "t": "trick",
+     "x": "A-C-P -> Add, Commit, Push"
+    },
+    {
+     "t": "code",
+     "x": "git status       # always first\ngit switch -c new-idea\ngit log --oneline"
+    },
+    {
+     "t": "li",
+     "x": [
+      "branch = my own line of commits",
+      "PR = please check my change",
+      "conflict -> pick text, remove marks, commit"
+     ]
+    },
+    {
+     "t": "box",
+     "x": "message = an order: \"Fix empty bill\""
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Hide the key",
+   "level": "easy",
+   "task": "Write `mask_secret(secret)`. It returns the text with every character replaced by `*`, except the last 4. If the secret has 4 characters or fewer, hide all of it. Logs often show keys this way.",
+   "starter": "def mask_secret(secret):\n    # TODO: hide all but the last 4 characters\n    return secret",
+   "hint": "You can repeat a string by multiplying it. How many characters need to be hidden? Handle the short case first.",
+   "solution": "def mask_secret(secret):\n    if len(secret) <= 4:\n        return \"*\" * len(secret)\n    hidden = len(secret) - 4\n    return \"*\" * hidden + secret[-4:]",
+   "tests": "assert mask_secret(\"abcdefgh\") == \"****efgh\", f\"Only the last 4 should show, got {mask_secret('abcdefgh')}\"\nassert mask_secret(\"key-12345\") == \"*****2345\", \"The result should be as long as the secret\"\nassert mask_secret(\"abcd\") == \"****\", \"A 4 character secret must be fully hidden\"\nassert mask_secret(\"\") == \"\", \"Empty text stays empty\""
+  },
+  {
+   "title": "Read a .env file",
+   "level": "medium",
+   "task": "Write `parse_env(text)`. `text` is the content of a `.env` file. Return a dict of names and values. Skip empty lines and lines that start with `#`. Every other line has a name, an `=` and a value. Remove spaces around names and values. A value may itself contain `=`.",
+   "starter": "def parse_env(text):\n    settings = {}\n    for line in text.splitlines():\n        # TODO: skip lines that are not settings,\n        # then store the name and the value\n        pass\n    return settings",
+   "hint": "Clean the line before you test it. Then look up what the second number in `split(sep, maxsplit)` does.",
+   "solution": "def parse_env(text):\n    settings = {}\n    for line in text.splitlines():\n        line = line.strip()\n        if not line or line.startswith(\"#\"):\n            continue\n        name, value = line.split(\"=\", 1)\n        settings[name.strip()] = value.strip()\n    return settings",
+   "tests": "sample = \"\"\"\n# settings for the stall\nSHOP=Chai Corner\n\nCITY = Pune\nTOKEN=abc=123=\n\"\"\"\nresult = parse_env(sample)\nassert result.get(\"SHOP\") == \"Chai Corner\", f\"SHOP should be Chai Corner, got {result.get('SHOP')!r}\"\nassert result.get(\"CITY\") == \"Pune\", \"Remove the spaces around the name and the value\"\nassert result.get(\"TOKEN\") == \"abc=123=\", \"Split only at the first = sign\"\nassert len(result) == 3, f\"Comments and empty lines should be skipped, got {result}\"\nassert parse_env(\"\") == {}, \"Empty text should give an empty dict\""
+  },
+  {
+   "title": "Your own git status",
+   "level": "stretch",
+   "task": "Write `status(last_commit, folder)`. Both are dicts of file name to content. Return a dict with three sorted lists of names: `\"new\"` (not in the last commit), `\"changed\"` (content is different) and `\"deleted\"` (missing from the folder).",
+   "starter": "def status(last_commit, folder):\n    result = {\"new\": [], \"changed\": [], \"deleted\": []}\n    # TODO: compare the two dicts\n    return result",
+   "hint": "Go through one dict and ask what the other one knows about each name. One loop is not enough to notice files that vanished.",
+   "solution": "def status(last_commit, folder):\n    result = {\"new\": [], \"changed\": [], \"deleted\": []}\n    for name in sorted(folder):\n        if name not in last_commit:\n            result[\"new\"].append(name)\n        elif folder[name] != last_commit[name]:\n            result[\"changed\"].append(name)\n    for name in sorted(last_commit):\n        if name not in folder:\n            result[\"deleted\"].append(name)\n    return result",
+   "tests": "old = {\"main.py\": \"v1\", \"prices.py\": \"v1\", \"old.py\": \"v1\"}\nnow = {\"main.py\": \"v2\", \"prices.py\": \"v1\", \"report.py\": \"v1\", \"app.py\": \"v1\"}\nresult = status(old, now)\nassert result[\"new\"] == [\"app.py\", \"report.py\"], f\"app.py and report.py are new, got {result['new']}\"\nassert result[\"changed\"] == [\"main.py\"], f\"Only main.py has different content, got {result['changed']}\"\nassert result[\"deleted\"] == [\"old.py\"], f\"old.py is gone from the folder, got {result['deleted']}\"\nassert status(old, old) == {\"new\": [], \"changed\": [], \"deleted\": []}, \"No changes should give three empty lists\""
+  }
+ ],
+ "project": {
+  "title": "Chai Corner becomes a real repo",
+  "brief": "Move your order book into a uv project, split it into modules and publish it on GitHub. This repo is the first piece of your portfolio.",
+  "steps": [
+   "Run `uv init --no-package chai-app` and copy your code in.",
+   "Split it into `prices.py`, `storage.py` and `main.py`, and import what you need.",
+   "Add `rich` with uv and print the menu as a table.",
+   "Put the shop name in `.env`, add `.env` to `.gitignore`, and read the name in Python.",
+   "Commit in at least four small steps with clear messages, then push to a new GitHub repo.",
+   "Make a branch, add one menu item, open a pull request and merge it."
+  ],
+  "done": [
+   "A fresh clone in another folder starts with `uv run main.py`.",
+   "`.env` and `.venv` are nowhere to be seen on GitHub.",
+   "The repo shows at least four commits and one merged pull request."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "When does the code under `if __name__ == \"__main__\":` run?",
+   "o": [
+    "Every time another file imports this one",
+    "Only when you start that file directly",
+    "Never, it is a comment",
+    "Only inside a virtual environment"
+   ],
+   "a": 1,
+   "why": "Python sets `__name__` to `\"__main__\"` only in the file you started."
+  },
+  {
+   "q": "Which two files record the packages your project needs?",
+   "o": [
+    ".env and .gitignore",
+    "main.py and README.md, side by side",
+    ".venv and .git",
+    "pyproject.toml and uv.lock"
+   ],
+   "a": 3,
+   "why": "`pyproject.toml` says what you asked for and `uv.lock` records the exact versions."
+  },
+  {
+   "q": "Why does each project get its own virtual environment?",
+   "o": [
+    "So package versions do not clash",
+    "So the code runs faster on your computer",
+    "So the code is backed up",
+    "So passwords are hidden"
+   ],
+   "a": 0,
+   "why": "Each project has private packages, so two projects can use different versions."
+  },
+  {
+   "q": "You pushed an API key to GitHub by mistake. What comes first?",
+   "o": [
+    "Delete the line from the file and commit again",
+    "Rename the variable",
+    "Cancel the key and create a new one",
+    "Add .env to .gitignore"
+   ],
+   "a": 2,
+   "why": "The key is still in the history, so it must stop working before you clean up."
+  },
+  {
+   "q": "What does `git add` do?",
+   "o": [
+    "Uploads your latest code to GitHub",
+    "Creates a new branch",
+    "Saves a commit",
+    "Chooses changes for the next commit"
+   ],
+   "a": 3,
+   "why": "`git add` puts changes in the staging area, and `git commit` then saves them."
+  },
+  {
+   "q": "What is a pull request?",
+   "o": [
+    "A command that downloads the newest code to you",
+    "A request to review and merge your branch",
+    "A list of packages to install",
+    "A copy of someone's repo"
+   ],
+   "a": 1,
+   "why": "A pull request shows your changes to others so they can check them before the merge."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is a virtual environment and why do you use one?",
+   "a": "It is a private folder of packages for one project. Without it, two projects could need different versions of the same package and break each other. I use uv, which creates and updates the environment for me when I run `uv add` or `uv run`."
+  },
+  {
+   "q": "What is the difference between pyproject.toml and a lock file?",
+   "a": "`pyproject.toml` lists the packages I ask for, usually with a minimum version. The lock file records the exact version of every package, including the ones my packages depend on. I commit both, so every machine installs the same set."
+  },
+  {
+   "q": "Walk me through your Git workflow.",
+   "a": "I update `main` and create a branch for one task. I make small commits with clear messages, push the branch and open a pull request. I answer the review comments with more commits. After approval it is merged, and I delete the branch."
+  },
+  {
+   "q": "How do you manage secrets in a Python project?",
+   "a": "I read them from environment variables and never write them in code. On my laptop they sit in a `.env` file that Git ignores, and I share an example file without values. In production the hosting platform provides them. If a key leaks, I cancel it straight away."
+  }
+ ],
+ "recall": [
+  "One `.py` file is a module. A folder of modules is a package.",
+  "`uv init`, `uv add`, `uv run`: start, add, run.",
+  "Commit `pyproject.toml` and `uv.lock`. Never commit `.venv` or `.env`.",
+  "`git add` chooses changes and `git commit` saves them.",
+  "One task, one branch, one pull request.",
+  "A leaked key must be cancelled, not just deleted."
+ ],
+ "ai": {
+  "prompt": "I am a beginner learning uv and Git. Play the role of a friendly team lead. Give me one small task at a time on a pretend tea stall project, such as adding a package, making a branch or fixing a bad commit message. Ask me to type the commands. Tell me if they are right and why. If I am wrong, give a hint before the answer. Finish by asking me what must never be committed.",
+  "check": "AI tools often suggest old habits such as `pip install` without an environment. Compare uv commands with docs.astral.sh/uv, and never run a Git command with `--force` or `--hard` until you know what it deletes."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Projects, packages and Git",
+    "sub": "Work the way developers do",
+    "say": [
+     {
+      "c": "Meera's one big file has become hard to share and easy to break."
+     },
+     {
+      "c": "This unit turns her script into a real project that other people can run and improve."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Split into modules",
+    "src": "# prices.py\ndef bill(cups):\n    return cups * 20\n\n# main.py\nfrom prices import bill\nprint(bill(3))",
+    "hl": [
+     [
+      1,
+      2,
+      3
+     ],
+     [
+      6
+     ],
+     [
+      7
+     ]
+    ],
+    "out": "60",
+    "say": [
+     {
+      "c": "Any Python file is a module, so prices can live in their own file."
+     },
+     {
+      "c": "The main file imports the function it needs by name."
+     },
+     {
+      "c": "Now it can use bill as if the function were written right here."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "A room for each project",
+    "pairs": [
+     [
+      "Your own kitchen",
+      ".venv folder"
+     ],
+     [
+      "Shopping list",
+      "pyproject.toml"
+     ],
+     [
+      "Exact shop bill",
+      "uv.lock"
+     ]
+    ],
+    "say": [
+     {
+      "c": "A virtual environment is a private kitchen, so projects never fight over packages."
+     },
+     {
+      "c": "pyproject.toml is the list of what your project needs.",
+      "v": "The pyproject file is the shopping list of what your project needs."
+     },
+     {
+      "c": "The lock file is the exact bill, so every laptop gets the same versions."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Three uv commands",
+    "src": "uv init --no-package chai-app\ncd chai-app\nuv add rich\nuv run main.py",
+    "hl": [
+     [
+      1,
+      2
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ],
+    "say": [
+     {
+      "c": "uv init makes the project folder, and we step into it.",
+      "v": "U V init makes the project folder, and we step into it."
+     },
+     {
+      "c": "uv add downloads a package and writes it on the list.",
+      "v": "U V add downloads a package and writes it on the list."
+     },
+     {
+      "c": "uv run starts your code with the right packages.",
+      "v": "U V run starts your code with the right packages."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "What goes on GitHub?",
+    "left": {
+     "h": "Share it",
+     "items": [
+      "your code",
+      "pyproject.toml, uv.lock"
+     ]
+    },
+    "right": {
+     "h": "Keep it out",
+     "items": [
+      ".env with your secrets",
+      ".venv folder"
+     ]
+    },
+    "say": [
+     {
+      "c": "Share your code and the two files that list its packages."
+     },
+     {
+      "c": "Keep .env out, because anyone with your key can spend your money.",
+      "v": "Keep the secrets file out, because anyone with your key can spend your money."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "How Git saves work",
+    "nodes": [
+     {
+      "t": "edit",
+      "s": "change a file"
+     },
+     {
+      "t": "git add",
+      "s": "choose changes"
+     },
+     {
+      "t": "git commit",
+      "s": "save with a message"
+     },
+     {
+      "t": "git push",
+      "s": "send to GitHub"
+     }
+    ],
+    "say": [
+     {
+      "c": "First you edit a file and save it, as you always do."
+     },
+     {
+      "c": "Git add chooses which changes belong in the next save point."
+     },
+     {
+      "c": "Git commit saves them with a short message, and you can always return here."
+     },
+     {
+      "c": "Git push sends your saved commits to GitHub."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Working with a team",
+    "items": [
+     "Make a branch for each task",
+     "Open a pull request for review",
+     "Merge when it is approved"
+    ],
+    "say": [
+     {
+      "c": "In a team, make a branch for each task, so the main version keeps working."
+     },
+     {
+      "c": "A pull request asks a teammate to check your changes."
+     },
+     {
+      "c": "When they approve, your branch is merged into main."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "One project, one environment",
+     "Secrets never go in the code",
+     "Small commits, clear messages"
+    ],
+    "say": [
+     {
+      "c": "Give every project its own environment."
+     },
+     {
+      "c": "Keep secrets out of your code, and cancel any key that leaks."
+     },
+     {
+      "c": "Commit small steps with clear messages, and your work is never lost."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "uv: Working on projects",
+   "u": "https://docs.astral.sh/uv/guides/projects/"
+  },
+  {
+   "t": "Python tutorial: Modules",
+   "u": "https://docs.python.org/3/tutorial/modules.html"
+  },
+  {
+   "t": "GitHub flow",
+   "u": "https://docs.github.com/en/get-started/using-github/github-flow"
+  },
+  {
+   "t": "Pro Git: Recording changes",
+   "u": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+  }
+ ]
+}

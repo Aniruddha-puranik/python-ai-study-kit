@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:07.800
+Chai Corner keeps its orders in a file, and two people just saved over each other.
+
+00:00:08.120 --> 00:00:16.040
+It is time for a database, and the language for it is SQL.
+
+00:00:17.310 --> 00:00:22.243
+Data lives in tables, and each row has an id that never repeats.
+
+00:00:22.563 --> 00:00:28.797
+The customer id points to a row in the customers table, so details stay in one place.
+
+00:00:29.117 --> 00:00:34.033
+Then come the facts about this order: a samosa, for thirty rupees.
+
+00:00:35.303 --> 00:00:39.052
+Select names the columns you want, and from names the table.
+
+00:00:39.372 --> 00:00:45.083
+Where keeps only the rows that match, here twenty rupees or more.
+
+00:00:45.403 --> 00:00:49.018
+Order by sorts them, and you never had to write a loop.
+
+00:00:50.288 --> 00:00:53.862
+Group by sorts the rows into piles, one pile for each item.
+
+00:00:54.182 --> 00:00:57.614
+Sum and count then give one number for each pile.
+
+00:00:57.934 --> 00:01:02.824
+Where removes rows before the piles, and having removes whole piles after.
+
+00:01:04.094 --> 00:01:08.475
+A join puts two tables side by side, and keeps only rows that match.
+
+00:01:08.795 --> 00:01:13.956
+A left join keeps every customer, even one who never ordered anything.
+
+00:01:15.226 --> 00:01:20.297
+Some people type SQL into a name box, to steal your data.
+
+00:01:20.617 --> 00:01:23.843
+So never glue text into a query: put a question mark there.
+
+00:01:24.163 --> 00:01:28.598
+Pass the value separately, and the database treats it as plain text.
+
+00:01:29.868 --> 00:01:33.541
+Some changes belong together, so we put them in one transaction.
+
+00:01:33.861 --> 00:01:36.603
+First add five litres of milk to one branch.
+
+00:01:36.923 --> 00:01:39.854
+Then take five litres from the other branch.
+
+00:01:40.174 --> 00:01:44.956
+If both work, commit, and if one fails, both are undone.
+
+00:01:46.226 --> 00:01:51.046
+Without an index, the database reads every row, like reading a whole textbook.
+
+00:01:51.366 --> 00:01:56.650
+With an index it jumps to the right page, but each new row takes slightly longer to save.
+
+00:01:57.920 --> 00:02:02.400
+Learn four ideas first: select, where, group by and join.
+
+00:02:02.720 --> 00:02:07.600
+Always pass values separately, with a question mark.
+
+00:02:07.920 --> 00:02:11.250
+Use a transaction when two changes must happen together.

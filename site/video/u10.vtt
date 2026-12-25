@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:08.029
+Someone fixed one line at Chai Corner, and every bill went up by ten percent.
+
+00:00:08.349 --> 00:00:13.357
+Today you learn how teams catch that before any customer sees it.
+
+00:00:14.627 --> 00:00:18.868
+A type hint says what goes in, here a list of whole numbers.
+
+00:00:19.188 --> 00:00:22.633
+The arrow says what comes out, one whole number.
+
+00:00:22.953 --> 00:00:27.600
+Python ignores hints, but a checker like mypy finds the wrong call for you.
+
+00:00:28.870 --> 00:00:32.542
+A test is a small function whose name starts with test.
+
+00:00:32.862 --> 00:00:36.622
+First, set things up: a bill of two hundred rupees.
+
+00:00:36.942 --> 00:00:41.179
+Then do one thing: ask for ten percent off.
+
+00:00:41.499 --> 00:00:46.123
+Last, assert the answer, so pytest can tell you if it is wrong.
+
+00:00:47.393 --> 00:00:51.946
+One normal number is not enough, so also try zero and an empty list.
+
+00:00:52.266 --> 00:00:56.016
+Try the exact limit, like one hundred percent off.
+
+00:00:56.336 --> 00:01:00.807
+Then go one step past the limit, and check that the code refuses it.
+
+00:01:02.077 --> 00:01:05.584
+Parametrize runs one test with a whole table of cases.
+
+00:01:05.904 --> 00:01:09.290
+A fixture prepares fresh data for every test that asks for it.
+
+00:01:09.610 --> 00:01:15.257
+A mock stands in for real things, so no real message is sent.
+
+00:01:16.527 --> 00:01:19.780
+Ruff tidies the layout and points at likely mistakes.
+
+00:01:20.100 --> 00:01:22.473
+Then mypy checks that the types fit together.
+
+00:01:22.793 --> 00:01:26.095
+Then pytest runs every test you have.
+
+00:01:26.415 --> 00:01:30.157
+Last, a teammate reads your change, and small changes get better reviews.
+
+00:01:31.427 --> 00:01:33.776
+In a review, do not attack the person.
+
+00:01:34.096 --> 00:01:38.454
+Say what goes wrong, when it happens, and one way to fix it.
+
+00:01:39.724 --> 00:01:44.684
+Type hints are labels, and a type checker reads them for you.
+
+00:01:45.004 --> 00:01:47.964
+Test the normal case first, and then test the edges.
+
+00:01:48.284 --> 00:01:52.355
+Keep each function to one job, and your code stays easy to change.

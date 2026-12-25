@@ -1,0 +1,85 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:07.012
+When it rains, everybody wants chai, and Meera is never ready.
+
+00:00:07.332 --> 00:00:11.972
+A computer far away already knows about the rain.
+
+00:00:12.292 --> 00:00:14.948
+Let us learn how your program can ask it.
+
+00:00:16.218 --> 00:00:22.504
+You are the client, the one who asks.
+
+00:00:22.824 --> 00:00:25.113
+The kitchen is the server, the one who does the work.
+
+00:00:25.433 --> 00:00:29.521
+The menu is the API. It lists what you may ask for.
+
+00:00:30.791 --> 00:00:33.918
+Your program sends a request to an address.
+
+00:00:34.238 --> 00:00:36.744
+The server reads it and does the work.
+
+00:00:37.064 --> 00:00:40.869
+It sends back a status code, a number that says how it went.
+
+00:00:41.189 --> 00:00:44.387
+With it comes the data, as text called JSON.
+
+00:00:45.657 --> 00:00:48.311
+If the code starts with two, everything worked.
+
+00:00:48.631 --> 00:00:52.206
+If it starts with four, your request has a mistake, so fix it.
+
+00:00:52.526 --> 00:00:57.318
+If it starts with five, the server is in trouble, so try later.
+
+00:00:58.588 --> 00:01:02.854
+We import a library called HTTPX.
+
+00:01:03.174 --> 00:01:08.002
+We ask for the page, and agree to wait ten seconds at most.
+
+00:01:08.322 --> 00:01:12.959
+Then we check the status. A bad reply stops the program here.
+
+00:01:13.279 --> 00:01:16.651
+Only now do we open the data and read the rain.
+
+00:01:17.921 --> 00:01:25.239
+Some problems pass, like a slow network or a busy server. Wait a little, then try again.
+
+00:01:25.559 --> 00:01:32.272
+Others never fix themselves, like a wrong address or a bad key. Change your request instead.
+
+00:01:33.542 --> 00:01:37.696
+We allow only four tries, so we never loop forever.
+
+00:01:38.016 --> 00:01:40.526
+We send the request and look at the answer.
+
+00:01:40.846 --> 00:01:44.515
+Any code below five hundred is a real answer, so we return it.
+
+00:01:44.835 --> 00:01:48.454
+If not, we wait one second, then two, then four.
+
+00:01:49.724 --> 00:01:54.339
+Keep your secret key outside the code, because leaked keys get stolen quickly.
+
+00:01:54.659 --> 00:02:00.423
+And big lists come in pages, so keep asking until there is no next page.
+
+00:02:01.693 --> 00:02:08.087
+The client asks, and the server answers with a code and data.
+
+00:02:08.407 --> 00:02:14.167
+Set a timeout, check the status, then read the data.
+
+00:02:14.487 --> 00:02:17.331
+Try again only when the problem can pass.

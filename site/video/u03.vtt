@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:05.003
+It is evening at Chai Corner, and the queue is long.
+
+00:00:05.323 --> 00:00:13.088
+Meera makes the same small choices again and again, so let us teach a program to do it.
+
+00:00:14.358 --> 00:00:20.293
+An if is like a fork in the road, where you take one path.
+
+00:00:20.613 --> 00:00:24.110
+A for loop is like a queue, with the same steps for each person.
+
+00:00:24.430 --> 00:00:28.035
+A while loop is like stirring milk until it boils.
+
+00:00:29.305 --> 00:00:31.549
+This order comes to two hundred and forty rupees.
+
+00:00:31.869 --> 00:00:39.729
+Is it five hundred or more? No, so Python moves on.
+
+00:00:40.049 --> 00:00:44.835
+Is it two hundred or more? Yes, so the discount is twenty.
+
+00:00:45.155 --> 00:00:48.464
+Python takes the first yes, so the else part is skipped.
+
+00:00:49.734 --> 00:00:57.520
+With and, both sides must be true, just as chai needs milk and tea leaves.
+
+00:00:57.840 --> 00:01:03.510
+With or, one side is enough, just as you can pay by cash or phone.
+
+00:01:04.780 --> 00:01:06.977
+A for loop takes one item from your list.
+
+00:01:07.297 --> 00:01:10.096
+It runs the indented lines for that item.
+
+00:01:10.415 --> 00:01:14.938
+Then it goes back for the next one, until no items are left in the list.
+
+00:01:16.208 --> 00:01:19.429
+Start the total at zero, before the loop begins.
+
+00:01:19.749 --> 00:01:23.174
+Each time round, the next sale is added to the total.
+
+00:01:23.494 --> 00:01:26.877
+After the loop, the total is ninety five rupees.
+
+00:01:28.147 --> 00:01:33.501
+Use break to leave a loop at once, such as at closing time.
+
+00:01:33.821 --> 00:01:37.478
+Use continue to skip one item and carry on with the next.
+
+00:01:37.798 --> 00:01:42.536
+In a while loop, something must change, or it will run for ever.
+
+00:01:43.806 --> 00:01:50.766
+In a chain of choices, the first true part wins.
+
+00:01:51.086 --> 00:01:57.988
+Use for when you have a group of items to go through.
+
+00:01:58.308 --> 00:02:01.359
+Use while when you are waiting for something to change.

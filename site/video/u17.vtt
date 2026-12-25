@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:06.360
+Meera's app works on your laptop, but customers cannot reach your laptop.
+
+00:00:06.680 --> 00:00:11.947
+Today you will pack it, check it, and put it online.
+
+00:00:13.218 --> 00:00:17.106
+An image is a sealed box with your app and everything it needs.
+
+00:00:17.426 --> 00:00:22.144
+A container is a running copy of that image, like the meal you serve.
+
+00:00:22.464 --> 00:00:25.834
+The packing steps are written in a file called a Dockerfile.
+
+00:00:27.104 --> 00:00:30.986
+First, start from a small image that already has Python.
+
+00:00:31.306 --> 00:00:35.663
+Next, copy the package list and install the packages with uv.
+
+00:00:35.983 --> 00:00:39.797
+Copy your own code last, because it changes most often.
+
+00:00:40.117 --> 00:00:42.840
+The final line says how to start the app.
+
+00:00:44.110 --> 00:00:48.562
+The same image runs everywhere, so the settings must come from outside.
+
+00:00:48.882 --> 00:00:53.622
+Keys and passwords are secrets, so never pack them inside the image.
+
+00:00:53.942 --> 00:00:57.789
+Python reads each setting as text when the app starts.
+
+00:00:59.059 --> 00:01:01.389
+You push your code to GitHub, just as before.
+
+00:01:01.709 --> 00:01:05.722
+GitHub Actions starts a clean machine and installs your packages.
+
+00:01:06.042 --> 00:01:09.636
+It runs the same tests, and it never forgets.
+
+00:01:09.956 --> 00:01:14.400
+Green means the change can go in, and red means fix it first.
+
+00:01:15.670 --> 00:01:20.446
+A health check is a small web address that answers, yes, I am fine.
+
+00:01:20.766 --> 00:01:24.560
+Logs are short notes that tell you what happened when something breaks.
+
+00:01:25.830 --> 00:01:29.485
+For a first project, choose a platform that runs your image for you.
+
+00:01:29.805 --> 00:01:34.309
+Give each image a version number, so you know what is running.
+
+00:01:34.629 --> 00:01:38.776
+If the new version is sick, go back to the old one. This is a rollback.
+
+00:01:40.046 --> 00:01:46.366
+An image is the packed app, and a container is that app running.
+
+00:01:46.686 --> 00:01:52.763
+Settings and secrets always come from outside the image.
+
+00:01:53.083 --> 00:01:59.828
+Let the robot check, release with care, and keep a way back.

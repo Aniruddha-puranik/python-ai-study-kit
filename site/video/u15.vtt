@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:08.585
+Meera's app asks forty suppliers for their prices, one after another.
+
+00:00:08.905 --> 00:00:13.319
+It takes forty seconds, and nearly all of it is waiting.
+
+00:00:13.639 --> 00:00:16.861
+Let us stop standing in line.
+
+00:00:18.131 --> 00:00:22.592
+Some work is waiting. You asked a website, and you sit until it replies.
+
+00:00:22.912 --> 00:00:27.861
+Other work is thinking. The processor is busy the whole time with heavy sums.
+
+00:00:29.131 --> 00:00:32.711
+The event loop is one waiter who looks after every table.
+
+00:00:33.031 --> 00:00:35.362
+A job is a table with an order.
+
+00:00:35.682 --> 00:00:41.844
+Await means the food is cooking, so the waiter moves on.
+
+00:00:43.114 --> 00:00:46.106
+Async def makes a function that is able to pause.
+
+00:00:46.426 --> 00:00:50.119
+Await marks the spot where it waits, so others can run.
+
+00:00:50.439 --> 00:00:53.214
+This line starts the event loop with your main job.
+
+00:00:54.484 --> 00:00:57.799
+A task group is a safe box for jobs that belong together.
+
+00:00:58.119 --> 00:01:01.887
+Both jobs start at once, so their waits overlap.
+
+00:01:02.207 --> 00:01:06.627
+When the block ends, both are done, in one second and not two.
+
+00:01:07.897 --> 00:01:10.941
+If you forget await, the job never runs at all.
+
+00:01:11.261 --> 00:01:15.087
+A normal sleep freezes the one waiter, and everyone stops.
+
+00:01:15.407 --> 00:01:19.230
+And async does not speed up heavy sums, because nothing is waiting.
+
+00:01:20.500 --> 00:01:26.090
+Many waits, and a library that supports async? Use async.
+
+00:01:26.410 --> 00:01:31.598
+Many waits, but an ordinary library? Use a small team of threads.
+
+00:01:31.918 --> 00:01:38.801
+Heavy sums? Use processes. Each one is a separate Python on another core.
+
+00:01:40.071 --> 00:01:47.606
+Normal Python has a lock called the GIL. Only one thread runs Python code at a time.
+
+00:01:47.926 --> 00:01:53.555
+A newer build has no such lock. It is optional, so learn the normal rules first.
+
+00:01:54.825 --> 00:01:58.585
+First ask if the program is waiting or thinking.
+
+00:01:58.905 --> 00:02:02.850
+Overlap the waits by starting jobs together.
+
+00:02:03.170 --> 00:02:07.220
+For heavy thinking, use more processes.

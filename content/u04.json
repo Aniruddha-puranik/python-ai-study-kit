@@ -1,0 +1,879 @@
+{
+ "n": 4,
+ "id": "functions",
+ "stage": 1,
+ "title": "Functions",
+ "minutes": 65,
+ "idea": "A function is a named set of steps that you write once and use whenever you need it.",
+ "hook": "Chai Corner now has a helper, Ravi. He needs the bill sum that Meera wrote last week, so he copies her code into his own file. Then the discount rule changes, and only one copy gets fixed. The bill sum needs one home and one name, so that both of them can use it.",
+ "outcomes": [
+  "Write a function with `def` and call it by name",
+  "Pass values in, and send an answer back with `return`",
+  "Use default values, named arguments, `*args` and `**kwargs`",
+  "Avoid the shared list trap that catches many beginners"
+ ],
+ "jobskill": "Almost all Python code at work lives in functions, and small clear ones are what reviewers look for.",
+ "topics": [
+  {
+   "h": "Write once, use many times",
+   "plain": "A **function** is a group of lines with a name. You write it once. Then you run it by using its name, as often as you like.\n\nStart with `def`, short for define. Add the name, round brackets and a colon. The lines inside are pushed in by four spaces, just like in an `if`.\n\nWriting a function does not run it. To run it, you **call** it: write its name with round brackets, like `greet()`.\n\nYou have used functions already. `print` and `len` are functions that somebody else wrote.",
+   "like": "A function is like teaching Ravi to make ginger chai. You explain the steps once. After that you only say \"one ginger chai\", and he does all of them.",
+   "code": [
+    {
+     "title": "Define it, then call it",
+     "src": "def greet():\n    print(\"Welcome to Chai Corner\")\n    print(\"What would you like?\")\n\ngreet()\nprint(\"---\")\ngreet()",
+     "run": true,
+     "say": "The first three lines only teach Python the steps. Each `greet()` runs both print lines.",
+     "lang": "python",
+     "out": "Welcome to Chai Corner\nWhat would you like?\n---\nWelcome to Chai Corner\nWhat would you like?"
+    }
+   ],
+   "diagram": {
+    "title": "What a call does",
+    "caption": "Python jumps into the function, does its lines, and comes back.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "greet()",
+      "k": "start",
+      "s": "you call it"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Jump to def greet",
+      "k": "step",
+      "s": "find the steps"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Run its lines",
+      "k": "step",
+      "s": "top to bottom"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Come back",
+      "k": "out",
+      "s": "go on with next line"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     }
+    ]
+   },
+   "trap": {
+    "bad": "greet",
+    "good": "greet()",
+    "why": "Without the brackets you only mention the function. Nothing runs, and Python shows no error."
+   }
+  },
+  {
+   "h": "Parameters: pass values in",
+   "plain": "A function is far more useful when you can give it different values. Put names inside the brackets of the `def` line. These names are **parameters**. They work like variables inside the function.\n\nWhen you call the function, you put real values in the brackets. These values are **arguments**. Python matches them in order: the first value goes to the first name, and so on.\n\nSo one function can make a bill line for any drink. Pass too few or too many values, and Python stops with a **TypeError** that says what is wrong.",
+   "like": "Parameters are the empty boxes on an order slip: drink, cups. Arguments are what the customer writes in those boxes.",
+   "code": [
+    {
+     "title": "One function, many orders",
+     "src": "def show_order(drink, cups):\n    print(f\"{cups} x {drink}\")\n\nshow_order(\"Masala chai\", 2)\nshow_order(\"Lemon tea\", 1)",
+     "run": true,
+     "say": "In the first call, `drink` is \"Masala chai\" and `cups` is 2. In the second call, the same names hold new values.",
+     "lang": "python",
+     "out": "2 x Masala chai\n1 x Lemon tea"
+    }
+   ],
+   "points": [
+    "Parameter: the name in the `def` line.",
+    "Argument: the value you pass in the call.",
+    "The names inside the function are separate from the names outside it."
+   ]
+  },
+  {
+   "h": "return: send an answer back",
+   "plain": "`print` shows a value to a person. `return` hands a value back to the program, so that other code can use it. These are very different jobs.\n\nWhen Python reaches `return`, the function ends and the call is replaced by the answer. So `total = bill(3, 15)` saves 45 in `total`. Now you can add tax, compare it or print it.\n\nA function with no `return` gives back `None`. If you see `None` where you expected a number, look for a missing `return`.\n\nAs a habit, let functions return their answer. Print it outside.",
+   "like": "Ask Ravi for the total. If he shouts it to the crowd, that is `print`. If he hands you a slip that you can use, that is `return`.",
+   "code": [
+    {
+     "title": "Use the answer later",
+     "src": "def bill(cups, price):\n    return cups * price\n\nchai = bill(3, 15)\nsnacks = bill(2, 12)\nprint(chai + snacks)\nprint(bill(1, 20) >= 200)",
+     "run": true,
+     "say": "Each call gives back a number. You can save it, add it to another one, or use it inside a question.",
+     "lang": "python",
+     "out": "69\nFalse"
+    }
+   ],
+   "diagram": {
+    "title": "Values in, answer out",
+    "caption": "The arguments go in and one answer comes back to the caller.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "bill(3, 15)",
+      "k": "start",
+      "s": "the call"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "cups 3, price 15",
+      "k": "store",
+      "s": "names are filled"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "cups * price",
+      "k": "step",
+      "s": "work it out"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "return 45",
+      "k": "step",
+      "s": "function ends here"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "chai = 45",
+      "k": "out",
+      "s": "answer is saved"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     }
+    ]
+   },
+   "trap": {
+    "bad": "def bill(cups):\n    print(cups * 15)\ntotal = bill(3)",
+    "good": "def bill(cups):\n    return cups * 15\ntotal = bill(3)",
+    "why": "The first version shows 45 but gives nothing back. So `total` is `None`, and any later sum with it fails."
+   },
+   "points": [
+    "Lines after a `return` that has run are never reached.",
+    "A function can have several `return` lines, for example one in each part of an `if`."
+   ]
+  },
+  {
+   "h": "Defaults and named arguments",
+   "plain": "Often one value is nearly always the same. Give the parameter a **default value** in the `def` line, such as `price=15`. The caller can leave it out, and Python uses 15. The caller can also pass another value.\n\nYou can name a value when you call: `bill(2, price=20)`. This is a **keyword argument**. The reader sees at once what 20 means. With names, the order no longer matters.\n\nThere are two rules. In the `def` line, parameters with defaults come last. In a call, values without names come first.",
+   "like": "At Chai Corner, chai comes with normal sugar unless you say so. Normal sugar is the default, and \"sugar: less\" is a named argument.",
+   "code": [
+    {
+     "title": "Three ways to call",
+     "src": "def make_chai(cups, price=15, sugar=\"normal\"):\n    return f\"{cups} chai, {sugar} sugar, {cups * price} rupees\"\n\nprint(make_chai(2))\nprint(make_chai(2, 20))\nprint(make_chai(2, sugar=\"less\"))",
+     "run": true,
+     "say": "The first call uses both defaults. The second changes the price by position. The third skips the price and names only the sugar.",
+     "lang": "python",
+     "out": "2 chai, normal sugar, 30 rupees\n2 chai, normal sugar, 40 rupees\n2 chai, less sugar, 30 rupees"
+    }
+   ],
+   "points": [
+    "Name an argument when the value alone is unclear, such as `True` or `20`."
+   ]
+  },
+  {
+   "h": "Scope: where a name lives",
+   "plain": "A name made inside a function lives only there. When the function ends, the name is gone. This is called **local scope**. It is helpful, because two functions can both use `total` without mixing them up.\n\nA name made outside all functions is **global**. A function can read it. But if you set a name with `=` inside a function, Python makes a new local name. The outside one does not change.\n\nThe cleanest habit is this: pass in what the function needs, and return what it makes. Then nothing changes behind your back.",
+   "like": "Notes on the kitchen board stay in the kitchen. A customer outside cannot read them, so the cook must hand the answer over the counter.",
+   "code": [
+    {
+     "title": "Same name, two places",
+     "src": "total = 500\n\ndef bill(cups):\n    total = cups * 15\n    return total\n\nprint(bill(2))\nprint(total)",
+     "run": true,
+     "say": "The `total` inside `bill` is a different name from the `total` outside. Calling the function leaves the outside one at 500.",
+     "lang": "python",
+     "out": "30\n500"
+    }
+   ],
+   "trap": {
+    "bad": "count = 0\ndef add_one():\n    count += 1",
+    "good": "def add_one(count):\n    return count + 1\ncount = add_one(0)",
+    "why": "When you call the first version, Python treats `count` as local, and it has no value yet. You get an `UnboundLocalError`. Pass the value in and return the new one."
+   }
+  },
+  {
+   "h": "*args and **kwargs: any number of values",
+   "plain": "Sometimes you do not know how many values will come. One customer buys two things and another buys nine.\n\nPut one star before a parameter: `*prices`. Python collects all the extra values into one group, and you can loop over it. Many people name it `*args`, but any name works.\n\nTwo stars, as in `**extras`, collect extra **named** arguments. You get pairs of a name and a value. This kind of group is a dictionary, and Unit 5 explains it. The usual name is `**kwargs`, short for keyword arguments.\n\nUse them only when the number of values really changes. Clear, named parameters are easier to read.",
+   "like": "`*prices` is a shopping basket: put in as many things as you like. `**extras` is a basket where every item wears a name tag.",
+   "code": [
+    {
+     "title": "Any number of prices",
+     "src": "def total_bill(*prices):\n    total = 0\n    for price in prices:\n        total += price\n    return total\n\nprint(total_bill(15, 20))\nprint(total_bill(15, 20, 12, 12))",
+     "run": true,
+     "say": "Both calls work, with two values or four. Inside the function, `prices` holds them all.",
+     "lang": "python",
+     "out": "35\n59"
+    },
+    {
+     "title": "Named extras",
+     "src": "def order(drink, **extras):\n    print(drink, extras)\n\norder(\"chai\", sugar=\"less\", ginger=True)",
+     "run": true,
+     "say": "`drink` takes the first value. The two named values are collected in `extras`.",
+     "lang": "python",
+     "out": "chai {'sugar': 'less', 'ginger': True}"
+    }
+   ]
+  },
+  {
+   "h": "Docstrings and one clear job",
+   "plain": "Other people will use your functions without reading every line. Tell them what the function does with a **docstring**. This is a short text in triple quotes, on the first line inside the function.\n\nUnlike a comment, a docstring stays with the function. `help(bill)` shows it, and VS Code shows it when you point at the name.\n\nAlso keep each function to **one job**. If you need the word \"and\" to describe it, think about splitting it. Name it with a verb, such as `get_price` or `add_tax`. Small functions are easier to read, test and use again.",
+   "like": "A docstring is the label on a spice jar. You know what is inside without opening it and tasting.",
+   "code": [
+    {
+     "title": "Two small functions",
+     "src": "def bill(cups, price=15):\n    \"\"\"Return the cost of some cups, in rupees.\"\"\"\n    return cups * price\n\ndef add_tax(amount, percent=5):\n    \"\"\"Return the amount with tax added.\"\"\"\n    return amount + amount * percent / 100\n\nprint(add_tax(bill(4)))\nprint(bill.__doc__)",
+     "run": true,
+     "say": "`bill(4)` runs first and gives 60. That goes straight into `add_tax`, which gives 63.0. The text in triple quotes is stored as `bill.__doc__`.",
+     "lang": "python",
+     "out": "63.0\nReturn the cost of some cups, in rupees."
+    }
+   ],
+   "points": [
+    "Say what it returns, not how each line works.",
+    "A docstring must be the first thing inside the function."
+   ]
+  },
+  {
+   "h": "The shared list trap",
+   "plain": "Here is a famous Python surprise. It is also a favourite interview question. Say a function adds an item to a list, and you give the list a default: `orders=[]`.\n\nPython creates that default list **once**, when it reads the `def` line. It does not make a new one for each call. So every call without a list shares the same one, and old items stay in it.\n\nThis happens because a list is **mutable**, meaning it can be changed in place. Numbers and text cannot change, so they are safe as defaults.\n\nThe fix is simple. Use `None` as the default, and make a new list inside the function.",
+   "like": "Meera wants a fresh order slip for each table. The trap is one slip that is never thrown away, so table two also pays for table one.",
+   "code": [
+    {
+     "title": "The trap",
+     "src": "def add_order(item, orders=[]):\n    orders.append(item)\n    return orders\n\nprint(add_order(\"chai\"))\nprint(add_order(\"samosa\"))",
+     "run": true,
+     "say": "`append` adds an item to the end of a list. The second call should give only samosa, but chai is still there.",
+     "lang": "python",
+     "out": "['chai']\n['chai', 'samosa']"
+    },
+    {
+     "title": "The fix",
+     "src": "def add_order(item, orders=None):\n    if orders is None:\n        orders = []\n    orders.append(item)\n    return orders\n\nprint(add_order(\"chai\"))\nprint(add_order(\"samosa\"))",
+     "run": true,
+     "say": "Each call without a list now makes its own empty one. `is None` is the usual way to check for \"nothing was given\".",
+     "lang": "python",
+     "out": "['chai']\n['samosa']"
+    }
+   ],
+   "diagram": {
+    "title": "One list, two calls",
+    "caption": "With orders=[] both calls write on the same list.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "First call",
+      "k": "start",
+      "s": "adds chai"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Second call",
+      "k": "start",
+      "s": "adds samosa"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "One shared list",
+      "k": "store",
+      "s": "made only once"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "chai, samosa",
+      "k": "out",
+      "s": "chai is left over"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "c"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     }
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "Functions",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Write once -> use again and again"
+    },
+    {
+     "t": "code",
+     "x": "def bill(cups, price=15):\n    \"\"\"Return the cost.\"\"\"\n    return cups * price\n\nbill(3)            # 45\nbill(3, 20)        # 60\nbill(3, price=20)  # 60, clearer"
+    },
+    {
+     "t": "dia",
+     "d": {
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "3, 15",
+        "k": "start",
+        "s": "arguments"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "bill",
+        "k": "step",
+        "s": "does the work"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "45",
+        "k": "out",
+        "s": "return"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c"
+       }
+      ]
+     }
+    },
+    {
+     "t": "li",
+     "x": [
+      "parameter = name in the def line",
+      "argument = value in the call",
+      "def only __teaches__, bill() __runs__"
+     ]
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "print",
+      "return"
+     ],
+     "rows": [
+      [
+       "shows a person",
+       "gives to the code"
+      ],
+      [
+       "result is None",
+       "result can be used"
+      ]
+     ]
+    },
+    {
+     "t": "box",
+     "x": "Got None? -> ==return is missing=="
+    },
+    {
+     "t": "trick",
+     "x": "PaRameter = in the Recipe (def line)"
+    }
+   ]
+  },
+  {
+   "title": "Scope, stars and the trap",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Scope"
+    },
+    {
+     "t": "li",
+     "x": [
+      "made inside -> lives only inside",
+      "pass in what you need, return the answer"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Stars"
+    },
+    {
+     "t": "code",
+     "x": "def total(*prices):    # many values\ndef order(**extras):   # named values"
+    },
+    {
+     "t": "p",
+     "x": "one star = basket, two = with name tags"
+    },
+    {
+     "t": "h",
+     "x": "Shared list trap !!"
+    },
+    {
+     "t": "code",
+     "x": "def add(item, orders=[]):    # BAD\n\ndef add(item, orders=None):  # GOOD\n    if orders is None:\n        orders = []"
+    },
+    {
+     "t": "p",
+     "x": "default is made ==once==, at the def line"
+    },
+    {
+     "t": "h",
+     "x": "Good habits"
+    },
+    {
+     "t": "li",
+     "x": [
+      "one function = one job",
+      "verb in the name: get_price",
+      "docstring: what does it return?"
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "Default can change? Use None."
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Bill with a usual price",
+   "level": "easy",
+   "task": "Write `cup_total(cups, price)`. It must **return** the cost of the cups. Most cups cost 15, so the caller should be able to leave the price out.\n\n`cup_total(3)` gives 45 and `cup_total(3, 20)` gives 60.",
+   "starter": "def cup_total(cups, price):\n    # TODO: give price a default, and send the answer back\n    print(cups * price)\n\nprint(cup_total(3, 20))",
+   "hint": "Two small changes: one in the `def` line, and one word in the last line of the function.",
+   "solution": "def cup_total(cups, price=15):\n    return cups * price\n\nprint(cup_total(3, 20))",
+   "tests": "_a = cup_total(3, 20)\nassert _a is not None, \"The function gave back None. Does it return its answer, or only print it?\"\nassert _a == 60, f\"cup_total(3, 20) should be 60, you gave {_a}\"\ntry:\n    _b = cup_total(3)\nexcept TypeError:\n    raise AssertionError(\"cup_total(3) should work without a price. Give price a default value.\") from None\nassert _b == 45, f\"cup_total(3) should be 45, you gave {_b}\"\nassert cup_total(cups=2, price=10) == 20, \"Keep the parameter names cups and price\""
+  },
+  {
+   "title": "A bill of any length",
+   "level": "medium",
+   "task": "Write `bill_text(name, *prices)`. It takes a customer's name and any number of prices. It must return one line of text.\n\n`bill_text(\"Asha\", 15, 20, 12)` gives this text: Asha: 3 items, 47 rupees\n\nIt should also work with no prices at all: Ravi: 0 items, 0 rupees",
+   "starter": "def bill_text(name, *prices):\n    # TODO: count the prices, add them up, return the text\n    return name\n\nprint(bill_text(\"Asha\", 15, 20, 12))",
+   "hint": "Inside the function, `prices` is a group you can loop over. `len` works on groups as well as on text.",
+   "solution": "def bill_text(name, *prices):\n    total = 0\n    for price in prices:\n        total += price\n    return f\"{name}: {len(prices)} items, {total} rupees\"\n\nprint(bill_text(\"Asha\", 15, 20, 12))",
+   "tests": "_a = bill_text(\"Asha\", 15, 20, 12)\nassert _a == \"Asha: 3 items, 47 rupees\", f\"For Asha with 15, 20, 12 you gave: {_a!r}\"\n_b = bill_text(\"Ravi\")\nassert _b == \"Ravi: 0 items, 0 rupees\", f\"With no prices you gave: {_b!r}\"\n_c = bill_text(\"Meera\", 10, 10, 10, 10, 10)\nassert _c == \"Meera: 5 items, 50 rupees\", f\"With five prices you gave: {_c!r}\""
+  },
+  {
+   "title": "A fresh slip for each table",
+   "level": "stretch",
+   "task": "`add_order(item, cups, orders)` adds a line such as \"2 x chai\" to a list and returns the list. It has the shared list problem, so table two sees the orders of table one.\n\nFix it. Also let the caller leave out `cups`, which then means 1. If the caller does pass a list, add to that same list. Add a docstring too.",
+   "starter": "def add_order(item, cups, orders=[]):\n    # TODO: fix the shared list, the cups default and the docstring\n    orders.append(f\"{cups} x {item}\")\n    return orders\n\nprint(add_order(\"chai\", 2))\nprint(add_order(\"samosa\", 1))",
+   "hint": "Which default value means \"nothing was given\"? Check for it at the start of the function, and ask yourself when the new list should be made.",
+   "solution": "def add_order(item, cups=1, orders=None):\n    \"\"\"Add one order line and return the list of orders.\"\"\"\n    if orders is None:\n        orders = []\n    orders.append(f\"{cups} x {item}\")\n    return orders\n\nprint(add_order(\"chai\", 2))\nprint(add_order(\"samosa\", 1))",
+   "tests": "_a = add_order(\"chai\", 2)\n_b = add_order(\"samosa\", 1)\nassert _a == [\"2 x chai\"], f\"The first table should have only its own order, but it has {_a}\"\nassert _b == [\"1 x samosa\"], f\"The second table should have only its own order, but it has {_b}\"\ntry:\n    _c = add_order(\"tea\")\nexcept TypeError:\n    raise AssertionError(\"add_order('tea') should work. Give cups a default of 1.\") from None\nassert _c == [\"1 x tea\"], f\"Without cups you should get 1 x tea, but you gave {_c}\"\n_slip = []\nadd_order(\"chai\", 3, _slip)\nadd_order(\"bun\", 1, _slip)\nassert _slip == [\"3 x chai\", \"1 x bun\"], f\"When a list is passed in, add to that same list. It has {_slip}\"\nassert add_order.__doc__, \"Add a docstring as the first line inside the function\""
+  }
+ ],
+ "project": {
+  "title": "The Chai Corner toolbox",
+  "brief": "Turn your earlier bill code into a set of small functions that Meera and Ravi can both use. Each function does one job and returns its answer. A short main part at the bottom puts them together.",
+  "steps": [
+   "Write `get_price(drink)`, which returns the price, or 0 for an unknown drink.",
+   "Write `get_discount(total)`, using the rules from Unit 3.",
+   "Write `add_tax(amount, percent=5)` with a default tax.",
+   "Write `bill_text(name, total)`, which returns the message as text.",
+   "Give every function a docstring that says what it returns.",
+   "At the bottom, call them in order for two customers and print the results."
+  ],
+  "done": [
+   "Only the main part prints. The functions return their answers.",
+   "Changing the discount rule needs a change in one function only.",
+   "`help(add_tax)` shows your docstring."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "A function `bill` only prints 45 and has no `return`. What is in `total` after `total = bill()`?",
+   "o": [
+    "45",
+    "\"45\"",
+    "None",
+    "0"
+   ],
+   "a": 2,
+   "why": "A function without `return` gives back `None`, whatever it prints."
+  },
+  {
+   "q": "`def f(x, items=[])` appends `x` to `items` and returns it. You call `f(1)` and then `f(2)`. What does the second call give?",
+   "o": [
+    "`[2]`",
+    "`[1, 2]`",
+    "`[2, 1]`",
+    "An error"
+   ],
+   "a": 1,
+   "why": "The default list is made once, so both calls add to the same list."
+  },
+  {
+   "q": "`def tea(cups, price=15)`. Which call gives an error?",
+   "o": [
+    "`tea(2)`",
+    "`tea(2, 20)`",
+    "`tea(cups=2)`",
+    "`tea(price=20)`"
+   ],
+   "a": 3,
+   "why": "`cups` has no default, so every call must give it a value."
+  },
+  {
+   "q": "`total` is created inside a function and nowhere else. After the call, you write `print(total)` outside. What happens?",
+   "o": [
+    "A NameError",
+    "It shows the last value that `total` had",
+    "It shows None",
+    "It shows 0"
+   ],
+   "a": 0,
+   "why": "The name lived only inside the function, so it does not exist outside."
+  },
+  {
+   "q": "In `def pay(*prices)`, what is `prices` inside the function after `pay(10, 20)`?",
+   "o": [
+    "The number 30, the two prices added",
+    "A group holding 10 and 20",
+    "Only the number 10",
+    "The text 10, 20"
+   ],
+   "a": 1,
+   "why": "One star collects all the values into one group, called a tuple."
+  },
+  {
+   "q": "A function has `return 5` and, on the next line, `print(\"done\")`. What does calling it show?",
+   "o": [
+    "done",
+    "It shows 5 on one line and done on the next",
+    "An error",
+    "Nothing, but it gives back 5"
+   ],
+   "a": 3,
+   "why": "The function ends at `return`, so the print line is never reached."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is the difference between a parameter and an argument?",
+   "a": "A parameter is the name in the function definition. An argument is the actual value I pass in the call. For example, in def bill(cups), cups is the parameter, and in bill(3), 3 is the argument."
+  },
+  {
+   "q": "Why is a mutable default argument a problem?",
+   "a": "The default value is created once, when the def line runs, and not on every call. If it is a list, all calls that use the default share it, so old data leaks in. I use None as the default and create the list inside the function."
+  },
+  {
+   "q": "What are *args and **kwargs?",
+   "a": "One star collects extra positional arguments into a tuple. Two stars collect extra keyword arguments into a dictionary. They help when the number of arguments can change, or when I pass everything on to another function. I prefer named parameters when I can."
+  },
+  {
+   "q": "How does Python look up a name?",
+   "a": "It follows the LEGB order: local, enclosing, global, built-in. It looks inside the current function first, then in any function around it. After that come the top level of the file and the built-in names. Assigning a name inside a function makes it local by default."
+  }
+ ],
+ "recall": [
+  "`def` teaches Python the steps, and the name with brackets runs them.",
+  "`return` gives a value back to the code. `print` only shows it.",
+  "A function without `return` gives back `None`.",
+  "Names made inside a function do not exist outside it.",
+  "`*args` collects extra values, and `**kwargs` collects extra named values.",
+  "Never use a list as a default value. Use `None` and make the list inside."
+ ],
+ "ai": {
+  "prompt": "I am a beginner learning Python functions: def, parameters, return, defaults, keyword arguments, scope, *args and docstrings. I will paste a function I wrote. Act as a kind code reviewer. Do not rewrite my code. Ask me up to three questions that help me see problems. Look for a missing return, an unclear name, or a function that does two jobs. After I fix it, tell me one thing I did well and one thing to try next.",
+  "check": "Test each suggestion by calling your function with two or three values. Check that the AI did not add features you did not ask for."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Functions",
+    "sub": "Write it once, use it anywhere",
+    "say": [
+     {
+      "c": "Meera and Ravi both need the same bill sum at Chai Corner."
+     },
+     {
+      "c": "If they copy the code, one day the two copies will not match."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "Teach it once",
+    "pairs": [
+     [
+      "Teach the recipe",
+      "def"
+     ],
+     [
+      "Ask for a cup",
+      "Call the function"
+     ],
+     [
+      "Cup handed to you",
+      "return"
+     ]
+    ],
+    "say": [
+     {
+      "c": "Writing a function is like teaching Ravi a recipe, once."
+     },
+     {
+      "c": "Calling it is like asking him for a cup of chai."
+     },
+     {
+      "c": "What he hands back to you is the return value."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Your first function",
+    "src": "def bill(cups, price):\n    return cups * price\n\ntotal = bill(3, 15)\nprint(total)",
+    "hl": [
+     [
+      1
+     ],
+     [
+      1
+     ],
+     [
+      2
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ]
+    ],
+    "out": "45",
+    "say": [
+     {
+      "c": "The word def starts a function, and its name is bill.",
+      "v": "The word deff starts a function, and its name is bill."
+     },
+     {
+      "c": "In the brackets are the values it needs, cups and price."
+     },
+     {
+      "c": "The return line sends the answer back."
+     },
+     {
+      "c": "Here we call it with three cups at fifteen rupees each."
+     },
+     {
+      "c": "The answer, forty five, is saved in total and then shown."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "print or return?",
+    "left": {
+     "h": "print",
+     "items": [
+      "Shows it to a person",
+      "The code gets None"
+     ]
+    },
+    "right": {
+     "h": "return",
+     "items": [
+      "Gives it to the code",
+      "You can use it again"
+     ]
+    },
+    "say": [
+     {
+      "c": "Print only shows the answer, so your code cannot use it later."
+     },
+     {
+      "c": "Return hands the answer to your code, so you can add it, save it or print it."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "A usual price",
+    "src": "def bill(cups, price=15):\n    return cups * price\n\nprint(bill(2))\nprint(bill(2, price=20))",
+    "hl": [
+     [
+      1
+     ],
+     [
+      4
+     ],
+     [
+      5
+     ]
+    ],
+    "out": "30\n40",
+    "say": [
+     {
+      "c": "Most cups cost fifteen, so we make that the default price."
+     },
+     {
+      "c": "Now you can leave the price out, and Python uses fifteen."
+     },
+     {
+      "c": "When the price is different, name it in the call, so everyone can read it."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "The shared list trap",
+    "nodes": [
+     {
+      "t": "orders=[]",
+      "s": "made only once"
+     },
+     {
+      "t": "First call",
+      "s": "adds chai"
+     },
+     {
+      "t": "Second call",
+      "s": "adds samosa"
+     },
+     {
+      "t": "Both items",
+      "s": "chai is still there"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "Be careful with a list as a default, because Python makes it only once."
+     },
+     {
+      "c": "The first call adds chai to that list."
+     },
+     {
+      "c": "The second call adds samosa to the very same list."
+     },
+     {
+      "c": "To avoid this, use None as the default and make a new list inside."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Good habits",
+    "items": [
+     "One function, one job",
+     "Pass values in, return the answer",
+     "Say what it does in a docstring"
+    ],
+    "say": [
+     {
+      "c": "Give each function one clear job and a name that says it."
+     },
+     {
+      "c": "Pass in what it needs, because names made inside stay inside."
+     },
+     {
+      "c": "Add a docstring, a short text that tells others what it does."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "def teaches, brackets run it",
+     "return gives, print shows",
+     "Never use a list as a default"
+    ],
+    "say": [
+     {
+      "c": "The word def teaches the steps, and the brackets run them.",
+      "v": "The word deff teaches the steps, and the brackets run them."
+     },
+     {
+      "c": "Return gives a value back, while print only shows it."
+     },
+     {
+      "c": "And never use a list as a default value."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Python tutorial: defining functions",
+   "u": "https://docs.python.org/3/tutorial/controlflow.html#defining-functions"
+  },
+  {
+   "t": "Python FAQ: why default values are shared",
+   "u": "https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects"
+  },
+  {
+   "t": "PEP 257: docstring conventions",
+   "u": "https://peps.python.org/pep-0257/"
+  }
+ ]
+}

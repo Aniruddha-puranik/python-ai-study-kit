@@ -1,0 +1,73 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:05.172
+A clever model still does not know your shop's rules.
+
+00:00:05.492 --> 00:00:09.075
+RAG gives it the right page before it answers.
+
+00:00:10.345 --> 00:00:14.345
+Think of an open book exam. The student is the language model.
+
+00:00:14.665 --> 00:00:18.702
+The textbook is your own documents, like Meera's staff handbook.
+
+00:00:19.022 --> 00:00:24.010
+Your job is to open the book at the right page. That page is called a chunk.
+
+00:00:25.280 --> 00:00:29.272
+First, cut your documents into small pieces, with one idea in each.
+
+00:00:29.592 --> 00:00:35.224
+Next, turn every piece into a list of numbers that stands for its meaning.
+
+00:00:35.544 --> 00:00:40.139
+When a question comes, find the pieces whose numbers are closest.
+
+00:00:40.459 --> 00:00:44.611
+Last, give those pieces to the model and ask it to answer from them.
+
+00:00:45.881 --> 00:00:51.068
+Here is a customer's question about getting money back, written as two numbers.
+
+00:00:51.388 --> 00:00:56.050
+The refund rule has numbers that look very similar, so it is a close match.
+
+00:00:56.370 --> 00:00:58.988
+The closing time looks quite different, so we leave it out.
+
+00:01:00.258 --> 00:01:06.811
+Cosine similarity compares two lists of numbers. We multiply matching numbers and add them up.
+
+00:01:07.131 --> 00:01:11.066
+Then we divide by the two lengths, so only the direction counts.
+
+00:01:11.386 --> 00:01:15.779
+The score is close to one, which means the two texts are close in meaning.
+
+00:01:17.049 --> 00:01:21.181
+The app searches first, and keeps the best three chunks.
+
+00:01:21.501 --> 00:01:26.077
+If nothing was found, it honestly says that it does not know.
+
+00:01:26.397 --> 00:01:30.803
+Otherwise the model answers, using only those chunks.
+
+00:01:31.123 --> 00:01:34.963
+We also show the source, so that people can check the answer.
+
+00:01:36.233 --> 00:01:42.516
+When an answer is wrong, look at the chunks first. If the right one is missing, fix the search.
+
+00:01:42.836 --> 00:01:45.712
+If the right chunk was there, then work on the prompt.
+
+00:01:46.982 --> 00:01:49.944
+Rag means find first, and then answer.
+
+00:01:50.264 --> 00:01:55.569
+Close numbers mean that the meaning is close too.
+
+00:01:55.889 --> 00:02:00.129
+And always show the source, so that every answer can be checked.

@@ -1,0 +1,1225 @@
+{
+ "n": 11,
+ "id": "dsa",
+ "stage": 2,
+ "title": "Problem solving and Big O",
+ "minutes": 110,
+ "idea": "A few simple patterns solve most coding questions, and Big O tells you which answer stays fast when data grows.",
+ "hook": "Chai Corner now takes orders from an app. Finding repeated orders took one second in June. In December, with ten times more orders, it takes almost two minutes. Meera's laptop is fine. The code has a loop inside a loop. Her niece also has a coding interview on Friday, and it asks about exactly this.",
+ "outcomes": [
+  "Say how fast a piece of code is with Big O",
+  "Spot which pattern a question needs from its clues",
+  "Write a hash map, two pointer, window, stack and binary search answer",
+  "Explain your thinking aloud in a coding round"
+ ],
+ "jobskill": "Most Python hiring has at least one coding round, and on the job the same ideas turn a two minute report into a one second one.",
+ "topics": [
+  {
+   "h": "Big O: how work grows",
+   "plain": "Your code is fast with 10 orders. Will it be fast with 10 million? **Big O** answers that. It says how the number of steps grows when the data grows. We call the amount of data `n`.\n\nO(1) means the steps stay the same. O(n) means twice the data, twice the steps. O(n²) means twice the data, four times the steps. That one usually comes from a loop inside a loop over the same data.\n\nBig O ignores small details. It does not tell you seconds. It tells you the shape of the growth. **Space complexity** is the same idea for extra memory.",
+   "like": "Finding a friend's house. O(1): you have the address. O(n): you knock on every door in the street. O(n²): at every door, you walk the whole street again.",
+   "code": [
+    {
+     "title": "Count the steps",
+     "src": "def look_once(items):\n    steps = 0\n    for item in items:\n        steps += 1\n    return steps\n\ndef compare_all(items):\n    steps = 0\n    for first in items:\n        for second in items:\n            steps += 1\n    return steps\n\nfor n in [10, 100, 1000]:\n    data = range(n)\n    print(n, look_once(data), compare_all(data))",
+     "out": "10 10 100\n100 100 10000\n1000 1000 1000000",
+     "run": true,
+     "say": "With 1000 items the single loop takes 1000 steps. The loop inside a loop takes a million.",
+     "lang": "python"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Big O",
+     "1000 items",
+     "Example"
+    ],
+    "rows": [
+     [
+      "O(1)",
+      "1 step",
+      "read a dict key"
+     ],
+     [
+      "O(log n)",
+      "about 10",
+      "binary search"
+     ],
+     [
+      "O(n)",
+      "1000",
+      "one loop"
+     ],
+     [
+      "O(n log n)",
+      "about 10,000",
+      "sorted()"
+     ],
+     [
+      "O(n²)",
+      "1,000,000",
+      "loop inside a loop"
+     ]
+    ]
+   },
+   "trap": {
+    "bad": "for order in orders:\n    if order in old_list: ...",
+    "good": "old = set(old_list)\nfor order in orders:\n    if order in old: ...",
+    "why": "`in` on a list is a hidden loop, so the first one is O(n²). A set finds an item in about one step."
+   }
+  },
+  {
+   "h": "Pattern 1: remember with a dict or set",
+   "plain": "This is the most useful pattern in interviews. When you are about to write a second loop to search, stop. Store what you have seen in a dict or a set. Then each search takes about one step.\n\nDicts and sets are built on a **hash table**. Python turns the key into a number, and that number says where the item is stored. So it jumps close to the right place. It does not check every item.\n\nThe cost is extra memory. This is a common trade: use more space to save time. Ask yourself: what do I wish I had written down earlier?",
+   "like": "A cloakroom gives your bag a numbered hook. To get it back, the helper goes straight to the hook. Nobody opens every bag.",
+   "code": [
+    {
+     "title": "Find the first repeated token",
+     "src": "def first_repeat(tokens):\n    seen = set()\n    for token in tokens:\n        if token in seen:\n            return token\n        seen.add(token)\n    return None\n\nprint(first_repeat([7, 3, 9, 3, 7]))\nprint(first_repeat([1, 2, 3]))",
+     "out": "3\nNone",
+     "run": true,
+     "say": "One loop, and one quick question each time: have I seen this before? That is O(n) time and O(n) extra space.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Have I seen it?",
+    "caption": "One pass is enough, because the set remembers.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Take next token",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "In the set?",
+      "k": "decision",
+      "s": "about one step"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "Return it",
+      "k": "out",
+      "s": "found a repeat"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Add to the set",
+      "k": "store"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "yes"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "no"
+     },
+     {
+      "f": "d",
+      "t": "a",
+      "l": "next",
+      "back": true
+     }
+    ]
+   }
+  },
+  {
+   "h": "Pattern 2: two pointers",
+   "plain": "A **pointer** here is just a variable that holds a position in a list. With **two pointers**, one starts at the left end and the other at the right end. They move towards each other.\n\nThis works well when the list is sorted. Say you want two prices that add up to a target. If the sum is too small, move the left one up to a bigger price. If it is too big, move the right one down. Each move safely rules out one price.\n\nSo you walk through the list once. That is O(n), and you need almost no extra memory.",
+   "like": "Two friends look for a page in a book. One turns pages from the front, the other from the back, until they meet.",
+   "code": [
+    {
+     "title": "Two prices that add up to a target",
+     "src": "def pair_for(prices, target):\n    left = 0\n    right = len(prices) - 1\n    while left < right:\n        total = prices[left] + prices[right]\n        if total == target:\n            return prices[left], prices[right]\n        if total < target:\n            left += 1      # need a bigger sum\n        else:\n            right -= 1     # need a smaller sum\n    return None\n\nprint(pair_for([10, 15, 25, 40, 60], 55))\nprint(pair_for([10, 15, 25, 40, 60], 30))",
+     "out": "(15, 40)\nNone",
+     "run": true,
+     "say": "The list must be sorted from low to high. The loop stops when the two pointers meet.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Which pointer moves?",
+    "caption": "Every step drops one price, so the loop is short.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 1,
+      "r": 0,
+      "t": "Add both ends",
+      "k": "start",
+      "s": "left + right"
+     },
+     {
+      "id": "b",
+      "c": 1,
+      "r": 1,
+      "t": "Equal to target?",
+      "k": "decision"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Move left up",
+      "k": "step",
+      "s": "sum was too small"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "Found the pair",
+      "k": "out"
+     },
+     {
+      "id": "e",
+      "c": 2,
+      "r": 2,
+      "t": "Move right down",
+      "k": "step",
+      "s": "sum was too big"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "small"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "yes"
+     },
+     {
+      "f": "b",
+      "t": "e",
+      "l": "big"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Pattern 3: sliding window",
+   "plain": "Some questions ask about items that sit next to each other. For example: the best 3 days in a row, or the longest stretch within a budget. The slow way adds up every stretch from scratch.\n\nA **sliding window** keeps one stretch and moves it along. When it moves, add the new item on the right and take away the old item on the left. You never add up the middle again.\n\nThe window can have a fixed size, such as 3 days. Or it can grow and shrink: grow on the right, and shrink from the left when the rule is broken.",
+   "like": "Looking out of a train window. As the train moves, one new tree comes in on one side and one old tree leaves on the other.",
+   "code": [
+    {
+     "title": "Fixed size: best 3 days in a row",
+     "src": "def best_days(sales, size):\n    window = sum(sales[:size])\n    best = window\n    for day in range(size, len(sales)):\n        window += sales[day]           # comes in\n        window -= sales[day - size]    # goes out\n        best = max(best, window)\n    return best\n\nprint(best_days([5, 9, 4, 8, 7, 2], 3))",
+     "out": "21",
+     "run": true,
+     "say": "The first window is 5 + 9 + 4 = 18. Then 8 comes in and 5 goes out, so the next is 21. No later window beats that.",
+     "lang": "python"
+    },
+    {
+     "title": "Grow and shrink: longest run within a budget",
+     "src": "def longest_run(costs, budget):\n    start = total = best = 0\n    for end, cost in enumerate(costs):\n        total += cost\n        while total > budget:\n            total -= costs[start]\n            start += 1\n        best = max(best, end - start + 1)\n    return best\n\nprint(longest_run([30, 10, 20, 50, 10, 10, 20], 60))",
+     "out": "3",
+     "run": true,
+     "say": "`end` grows the window. The `while` loop shrinks it until the rule is true again. The costs must not be negative. The line `start = total = best = 0` sets all three names to 0.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Grow, then shrink",
+    "caption": "Each item goes in once and out at most once, so it is O(n).",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Add item on right",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Rule broken?",
+      "k": "decision",
+      "s": "total over budget"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "Drop from left",
+      "k": "step",
+      "s": "until it is fine"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Save best size",
+      "k": "store"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "yes"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "no"
+     },
+     {
+      "f": "d",
+      "t": "a",
+      "l": "next item",
+      "back": true
+     }
+    ]
+   }
+  },
+  {
+   "h": "Stacks and queues",
+   "plain": "Sometimes the order in which you take things out matters most.\n\nA **stack** gives back the newest thing first. This is called last in, first out. Undo buttons work this way. In Python a normal list is a good stack: use `append` and `pop`.\n\nA **queue** gives back the oldest thing first: first in, first out. Orders in a shop work this way. Use `deque` from `collections`, with `append` and `popleft`. Do not use `list.pop(0)` for this. It is O(n), because every other item must move up one place.",
+   "like": "A stack is a pile of plates: you take the top one. A queue is the line at the ticket counter: the first person is served first.",
+   "code": [
+    {
+     "title": "Undo and orders",
+     "src": "from collections import deque\n\n# Stack: undo the newest change first\nchanges = []\nchanges.append(\"price 10\")\nchanges.append(\"price 12\")\nprint(\"undo\", changes.pop())\nprint(\"top is now\", changes[-1])\n\n# Queue: serve the oldest order first\norders = deque([\"Asha\", \"Ravi\"])\norders.append(\"Kabir\")\nprint(\"serve\", orders.popleft())\nprint(\"waiting\", list(orders))",
+     "out": "undo price 12\ntop is now price 10\nserve Asha\nwaiting ['Ravi', 'Kabir']",
+     "run": true,
+     "say": "`changes[-1]` looks at the top without removing it. `popleft()` takes one step, however long the queue is.",
+     "lang": "python"
+    }
+   ],
+   "table": {
+    "cols": [
+     "",
+     "Stack",
+     "Queue"
+    ],
+    "rows": [
+     [
+      "Out first",
+      "newest",
+      "oldest"
+     ],
+     [
+      "Python",
+      "list",
+      "deque"
+     ],
+     [
+      "Add",
+      "append",
+      "append"
+     ],
+     [
+      "Take",
+      "pop",
+      "popleft"
+     ],
+     [
+      "Clue",
+      "undo, matching pairs",
+      "waiting line"
+     ]
+    ]
+   },
+   "trap": {
+    "bad": "stack = []\nstack.pop()",
+    "good": "if stack:\n    stack.pop()",
+    "why": "Popping an empty list or deque raises `IndexError`. Check first. Interviewers look for this."
+   }
+  },
+  {
+   "h": "Recursion: a function that calls itself",
+   "plain": "**Recursion** means a function calls itself on a smaller piece of the problem. It fits data that has the same shape inside itself: folders in folders, or replies to replies.\n\nEvery recursive function needs two parts. The **base case** is the small piece you can answer straight away. The recursive step makes the problem smaller and calls the function again.\n\nWithout a base case it would never end. Python stops it at about 1000 calls deep and raises `RecursionError`. Each waiting call also uses memory. If a simple loop does the job, use the loop.",
+   "like": "You are in a queue and want to know your place. You ask the person in front, who asks the next. The first person says 1, and each one adds 1 on the way back.",
+   "code": [
+    {
+     "title": "Count items in boxes inside boxes",
+     "src": "def count_items(box):\n    total = 0\n    for thing in box:\n        if isinstance(thing, list):\n            total += count_items(thing)   # a smaller box\n        else:\n            total += 1                    # one item: easy\n    return total\n\nstore_room = [\"cup\", [\"tea\", \"sugar\", [\"clove\"]], \"stove\"]\nprint(count_items(store_room))\nprint(count_items([]))",
+     "out": "5\n0",
+     "run": true,
+     "say": "`isinstance(thing, list)` asks: is this another box? A box with no boxes inside makes no more calls. That is the base case.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "Say the two parts aloud in an interview: my base case is..., my smaller problem is...",
+    "If the same call repeats many times, add `@cache` from Unit 9."
+   ],
+   "diagram": {
+    "title": "Calls go down, answers come up",
+    "caption": "Each call waits for the smaller one, then adds its own items.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Whole room",
+      "k": "start",
+      "s": "has a box inside, waits"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Inner box",
+      "k": "step",
+      "s": "has a box inside, waits"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Smallest box",
+      "k": "store",
+      "s": "no boxes: returns 1"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Inner box adds 2",
+      "k": "step",
+      "s": "returns 3"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Whole room adds 2",
+      "k": "out",
+      "s": "returns 5"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b",
+      "l": "call"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "call"
+     },
+     {
+      "f": "c",
+      "t": "d",
+      "l": "answer"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "answer"
+     }
+    ]
+   }
+  },
+  {
+   "h": "Sorting and binary search",
+   "plain": "`sorted()` is O(n log n). In real work, use it and do not write your own sort. It is also **stable**: items that tie keep their old order.\n\nSorted data allows **binary search**. Look at the middle item. If it is too small, throw away the left half. If it is too big, throw away the right half. Repeat. Halving is so quick that a million items need about 20 looks. That is O(log n).\n\nInterviewers may ask you to write binary search by hand. In real code, use the `bisect` module.\n\nSorting only to search once is a waste. One plain loop is cheaper.",
+   "like": "Finding a word in a paper dictionary. You open the middle, see that your word comes later, and forget the first half.",
+   "code": [
+    {
+     "title": "Binary search by hand",
+     "src": "def find(numbers, target):\n    low = 0\n    high = len(numbers) - 1\n    while low <= high:\n        middle = (low + high) // 2\n        if numbers[middle] == target:\n            return middle\n        if numbers[middle] < target:\n            low = middle + 1\n        else:\n            high = middle - 1\n    return -1\n\nbills = [101, 104, 109, 115, 120, 133]\nprint(find(bills, 115))\nprint(find(bills, 110))",
+     "out": "3\n-1",
+     "run": true,
+     "say": "`low` and `high` mark the part that is still possible. `+ 1` and `- 1` leave out the middle, because we have checked it. `-1` means not found.",
+     "lang": "python"
+    },
+    {
+     "title": "What you use at work",
+     "src": "from bisect import bisect_left\n\nbills = [101, 104, 109, 115, 120, 133]\nplace = bisect_left(bills, 115)\nprint(place, bills[place])\n\nstaff = [(\"Ravi\", 3), (\"Asha\", 5), (\"Kabir\", 5)]\n# most stars first, then by name\nprint(sorted(staff, key=lambda s: (-s[1], s[0])))",
+     "out": "3 115\n[('Asha', 5), ('Kabir', 5), ('Ravi', 3)]",
+     "run": true,
+     "say": "`bisect_left` gives the place where 115 is, or where it would go. The key is a tuple: Python sorts by the first part, then uses the second for ties.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "Halve it each time",
+    "caption": "Half of the list is thrown away on every round.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 1,
+      "r": 0,
+      "t": "Look at middle",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 1,
+      "r": 1,
+      "t": "Compare",
+      "k": "decision",
+      "s": "with the target"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Keep right half",
+      "k": "step",
+      "s": "middle was too small"
+     },
+     {
+      "id": "d",
+      "c": 1,
+      "r": 2,
+      "t": "Found it",
+      "k": "out"
+     },
+     {
+      "id": "e",
+      "c": 2,
+      "r": 2,
+      "t": "Keep left half",
+      "k": "step",
+      "s": "middle was too big"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "small"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "equal"
+     },
+     {
+      "f": "b",
+      "t": "e",
+      "l": "big"
+     }
+    ]
+   },
+   "trap": {
+    "bad": "while low < high:",
+    "good": "while low <= high:",
+    "why": "In this version, `<` stops while one item is still unchecked. Then a list with one item never finds anything."
+   }
+  },
+  {
+   "h": "How to talk in a coding round",
+   "plain": "A coding round is not an exam in silence. The interviewer wants to see how you think and how you work with others. So say your thoughts aloud.\n\nDo not type at once. First repeat the question in your own words. Ask about odd inputs, called **edge cases**: an empty list, one item, repeats, negative numbers.\n\nNext, say the simple slow answer and its Big O. Then look for the wasted work and suggest something better. Agree on it, then code. At the end, walk through a small example by hand.\n\nIf you get stuck, say what you are trying. A hint is not a failure.",
+   "like": "A good auto driver repeats the address and says which road he will take. You relax, because you know the plan.",
+   "code": [
+    {
+     "title": "Lines you can really say",
+     "src": "START   \"So I get a list of token numbers and return\n         the first one that repeats. Is that right?\"\nEDGES   \"Can the list be empty? What should I return\n         when nothing repeats?\"\nSIMPLE  \"I could compare every pair. That is O(n²).\"\nBETTER  \"The waste is searching again and again.\n         A set can remember what I have seen.\"\nCODE    \"I will loop once and check the set first.\"\nTEST    \"With 7, 3, 9, 3: seen is 7, 3, 9, then 3 is\n         already there, so I return 3.\"\nEND     \"O(n) time and O(n) extra space.\"",
+     "run": false,
+     "say": "This is the `first_repeat` question from topic 2. Practise these lines aloud until they feel normal.",
+     "lang": "text"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Clue in the question",
+     "Try this"
+    ],
+    "rows": [
+     [
+      "seen before, count, pair",
+      "dict or set"
+     ],
+     [
+      "sorted list, pair, both ends",
+      "two pointers"
+     ],
+     [
+      "longest or best stretch",
+      "sliding window"
+     ],
+     [
+      "undo, matching brackets",
+      "stack"
+     ],
+     [
+      "sorted, find it fast",
+      "binary search"
+     ]
+    ]
+   },
+   "diagram": {
+    "title": "A 30 to 45 minute round",
+    "caption": "Typing starts only at step 4.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "1 Repeat it",
+      "k": "start",
+      "s": "in your own words"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "2 Edge cases",
+      "k": "step",
+      "s": "empty, one, repeats"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "3 Slow, then fast",
+      "k": "decision",
+      "s": "say both Big O"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "4 Code and talk",
+      "k": "step",
+      "s": "clear names"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "5 Test by hand",
+      "k": "step",
+      "s": "small example"
+     },
+     {
+      "id": "f",
+      "c": 0,
+      "r": 5,
+      "t": "6 Time and space",
+      "k": "out"
+     },
+     {
+      "id": "g",
+      "c": 1,
+      "r": 3,
+      "t": "Stuck?",
+      "k": "note",
+      "s": "say what you tried"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "f"
+     },
+     {
+      "f": "d",
+      "t": "g"
+     }
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "Big O + the big patterns",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Big O = how steps grow (n = data size)"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "Big O",
+      "n = 1000",
+      "e.g."
+     ],
+     "rows": [
+      [
+       "O(1)",
+       "1",
+       "dict key"
+      ],
+      [
+       "O(log n)",
+       "~10",
+       "binary search"
+      ],
+      [
+       "O(n)",
+       "1000",
+       "1 loop"
+      ],
+      [
+       "O(n log n)",
+       "~10,000",
+       "sorted()"
+      ],
+      [
+       "O(n²)",
+       "1,000,000",
+       "loop in loop"
+      ]
+     ]
+    },
+    {
+     "t": "box",
+     "x": "in a list = hidden loop!  in a set = ~1 step"
+    },
+    {
+     "t": "h",
+     "x": "Clue -> pattern"
+    },
+    {
+     "t": "li",
+     "x": [
+      "seen? count? pair? -> ==dict / set==",
+      "sorted + pair -> ==two pointers==",
+      "best stretch in a row -> ==window==",
+      "undo, brackets -> ==stack==",
+      "waiting line -> ==deque=="
+     ]
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "add right",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "rule broken?",
+        "k": "decision"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "drop left",
+        "k": "step"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c",
+        "l": "yes"
+       }
+      ]
+     }
+    },
+    {
+     "t": "trick",
+     "x": "About to write a 2nd loop? Ask: what could I have written down?"
+    }
+   ]
+  },
+  {
+   "title": "Recursion, search, interview",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Recursion"
+    },
+    {
+     "t": "li",
+     "x": [
+      "__base case__ = stop here",
+      "step = same job, smaller piece",
+      "about 1000 deep -> RecursionError"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Binary search (list must be SORTED)"
+    },
+    {
+     "t": "code",
+     "x": "while low <= high:\n    middle = (low + high) // 2\n    # too small: low = middle + 1\n    # too big:   high = middle - 1"
+    },
+    {
+     "t": "p",
+     "x": "1 million items -> about 20 looks"
+    },
+    {
+     "t": "p",
+     "x": "real code: ==bisect_left(list, x)=="
+    },
+    {
+     "t": "h",
+     "x": "In the coding round"
+    },
+    {
+     "t": "num",
+     "x": [
+      "Repeat the question",
+      "Edge cases: empty, 1, repeats",
+      "Simple way + its Big O",
+      "Better way, agree, then code",
+      "Test by hand, say time + space"
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "READ before you code: Repeat, Edges, Approach, then Do it and test."
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Two Sum",
+   "level": "easy",
+   "task": "A classic interview question. Write `two_sum(nums, target)`. Find two different positions whose numbers add up to `target`. Return them as a tuple `(i, j)` with `i` smaller than `j`. Return `None` if there is no such pair. The list is not sorted. There is at most one right pair. Aim for one loop.",
+   "starter": "def two_sum(nums, target):\n    # TODO: one loop, and something that remembers\n    return None",
+   "hint": "When you stand on a number, you already know which other number you need. What would you have to remember to find its position at once?",
+   "solution": "def two_sum(nums, target):\n    seen = {}\n    for j, num in enumerate(nums):\n        needed = target - num\n        if needed in seen:\n            return seen[needed], j\n        seen[num] = j\n    return None",
+   "tests": "assert two_sum([10, 25, 40, 15], 55) == (2, 3), \"40 + 15 = 55, so the answer is positions (2, 3)\"\nassert two_sum([3, 3], 6) == (0, 1), \"Two equal numbers at different positions are allowed\"\nassert two_sum([5, 1], 10) is None, \"You may not use the same position twice\"\nassert two_sum([], 10) is None, \"An empty list has no pair\"\nassert two_sum([-2, 7, 9], 5) == (0, 1), \"Negative numbers should work too\""
+  },
+  {
+   "title": "Valid brackets",
+   "level": "medium",
+   "task": "Asked in very many first rounds. Write `is_balanced(text)`. `text` has only the characters `()[]{}`. Return `True` if every bracket is closed by the right kind, in the right order. Otherwise return `False`. An empty text is balanced.",
+   "starter": "def is_balanced(text):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    # TODO: remember the open brackets and check each closing one\n    return True",
+   "hint": "The newest open bracket must be closed first. Which structure from this unit gives you the newest thing first? Also think about what is left over at the end.",
+   "solution": "def is_balanced(text):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for char in text:\n        if char in pairs:\n            if not stack or stack.pop() != pairs[char]:\n                return False\n        else:\n            stack.append(char)\n    return not stack",
+   "tests": "assert is_balanced(\"([]{})\") is True, \"([]{}) is balanced\"\nassert is_balanced(\"\") is True, \"Empty text is balanced\"\nassert is_balanced(\"(]\") is False, \"A round bracket cannot be closed by a square one\"\nassert is_balanced(\"([)]\") is False, \"The order matters: ([)] is wrong\"\nassert is_balanced(\"((\") is False, \"Open brackets are left over at the end\"\nassert is_balanced(\")\") is False, \"A closing bracket with nothing open is wrong\""
+  },
+  {
+   "title": "Longest stretch with no repeat",
+   "level": "stretch",
+   "task": "A favourite at product companies. Write `longest_unique(text)`. Return the length of the longest stretch of characters in a row that has no repeated character. For `\"abcabcbb\"` the answer is 3, because of `abc`. Aim for O(n).",
+   "starter": "def longest_unique(text):\n    best = 0\n    # TODO: slide a window over the text\n    return best",
+   "hint": "Use the grow and shrink window. What is the rule here, and which structure tells you quickly that a character is already inside the window?",
+   "solution": "def longest_unique(text):\n    inside = set()\n    start = best = 0\n    for end, char in enumerate(text):\n        while char in inside:\n            inside.remove(text[start])\n            start += 1\n        inside.add(char)\n        best = max(best, end - start + 1)\n    return best",
+   "tests": "assert longest_unique(\"abcabcbb\") == 3, \"abc is the longest stretch, so 3\"\nassert longest_unique(\"bbbb\") == 1, \"Only one b can be in the stretch\"\nassert longest_unique(\"\") == 0, \"Empty text gives 0\"\nassert longest_unique(\"pwwkew\") == 3, \"wke is a stretch of 3. pwke is not in a row\"\nassert longest_unique(\"abba\") == 2, \"Be careful: the start of the window must never move back\"\nassert longest_unique(\"chai\") == 4, \"No repeats at all, so the whole text counts\""
+  }
+ ],
+ "project": {
+  "title": "My pattern book",
+  "brief": "Build your own small collection of solved questions. It is what you will revise from the night before an interview.",
+  "steps": [
+   "Make a folder with one Python file per pattern: hash map, two pointers, window, stack, binary search.",
+   "Solve two easy questions for each pattern. Try for 25 minutes before you look at any help.",
+   "At the top of each file write the clue, the idea in one line, and the time and space Big O.",
+   "Add a slow version for one question, then time both versions with 100, 1000 and 5000 items.",
+   "Record yourself explaining one answer aloud in under 3 minutes, and listen to it."
+  ],
+  "done": [
+   "Ten solved questions, each with at least 3 `assert` checks, including an empty input.",
+   "Your timing table shows the slow version growing about 100 times when the data grows 10 times.",
+   "You can explain any one of them without looking at the code."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "A loop over n orders has another loop over all n orders inside it. What is the Big O?",
+   "o": [
+    "O(n)",
+    "O(2n)",
+    "O(n²)",
+    "O(log n)"
+   ],
+   "a": 2,
+   "why": "n steps, done n times, is n times n."
+  },
+  {
+   "q": "You check `x in items` many times. Which type is fastest for `items`?",
+   "o": [
+    "set",
+    "list",
+    "tuple",
+    "string"
+   ],
+   "a": 0,
+   "why": "A set jumps close to the right place, while a list or tuple is checked item by item."
+  },
+  {
+   "q": "What must be true before you use binary search?",
+   "o": [
+    "There are no repeats",
+    "The data is sorted",
+    "The list is short",
+    "All numbers are positive"
+   ],
+   "a": 1,
+   "why": "Throwing away half only makes sense if the order is known."
+  },
+  {
+   "q": "Find the best total of 7 days in a row. Which pattern fits?",
+   "o": [
+    "Binary search",
+    "Stack",
+    "Recursion",
+    "Sliding window"
+   ],
+   "a": 3,
+   "why": "The items are next to each other and the size is fixed, so slide a window."
+  },
+  {
+   "q": "Why is `list.pop(0)` a poor choice for a long queue?",
+   "o": [
+    "It removes the last item",
+    "All the other items must move up one place",
+    "It sorts the list",
+    "It makes a copy of the list"
+   ],
+   "a": 1,
+   "why": "That makes it O(n), while `deque.popleft()` is O(1)."
+  },
+  {
+   "q": "What is the base case in recursion?",
+   "o": [
+    "The biggest input",
+    "The first line of the function",
+    "The case answered without another call",
+    "The loop inside the function"
+   ],
+   "a": 2,
+   "why": "It is the small case that stops the chain of calls."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is the time complexity of a dict lookup, and why?",
+   "a": "It is O(1) on average. Python hashes the key to get a number, and the number tells it where to look. In the worst case it is O(n), if many keys land in the same place, but that is rare in practice."
+  },
+  {
+   "q": "When would you choose a deque over a list?",
+   "a": "When I add or remove at the front. `list.pop(0)` is O(n), because every item moves, but `deque.popleft()` is O(1). For adding and removing at the end only, a list is fine. A deque is slower than a list for reading items in the middle."
+  },
+  {
+   "q": "How do you find a bug where the code is right but too slow?",
+   "a": "I first measure to find the slow part. Then I look for nested loops, and for hidden loops such as `in` on a list. Often I can replace the inner search with a dict or a set. I measure again with a bigger input to be sure."
+  },
+  {
+   "q": "Recursion or a loop: how do you decide?",
+   "a": "I use recursion when the data is nested, such as folders or trees, because the code matches the shape. For a simple repeat I use a loop. Python has a recursion limit of about 1000 by default, so very deep data needs a loop with a stack."
+  }
+ ],
+ "recall": [
+  "O(n²) usually means a loop inside a loop over the same data.",
+  "`in` is slow on a list and fast on a set or dict.",
+  "Two pointers need a clear order, usually a sorted list.",
+  "Sliding window: add on the right, drop on the left.",
+  "Stack: newest first. Queue: oldest first, use `deque`.",
+  "Binary search needs sorted data and is O(log n)."
+ ],
+ "ai": {
+  "prompt": "Act as a friendly interviewer. Give me one easy coding question that uses a dict, two pointers, a sliding window or a stack, but do not tell me which. Wait for me to repeat the question, ask about edge cases and explain my plan. Do not write code for me. If I am stuck, give one small hint as a question. At the end, score how clearly I explained and ask for my Big O.",
+  "check": "Test the AI's Big O claims yourself with small and large inputs. Run its examples too, because it can be wrong about the expected answer."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Problem solving and Big O",
+    "sub": "Fast code, calm interviews",
+    "say": [
+     {
+      "c": "Chai Corner has ten orders, and any code feels fast."
+     },
+     {
+      "c": "With ten million orders, one bad loop can take hours, so let us fix that."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "Steps for 1000 items",
+    "boxes": [
+     {
+      "name": "O(1)",
+      "value": "1 step"
+     },
+     {
+      "name": "O(log n)",
+      "value": "about 10"
+     },
+     {
+      "name": "O(n)",
+      "value": "1000"
+     },
+     {
+      "name": "O(n²)",
+      "value": "1 million"
+     }
+    ],
+    "say": [
+     {
+      "c": "Big O tells you how the work grows when the data grows, and constant is best.",
+      "show": 1
+     },
+     {
+      "c": "Log n is nearly as good, because you throw away half each time."
+     },
+     {
+      "c": "Order n means one look at every item."
+     },
+     {
+      "c": "Order n squared is a loop inside a loop: a thousand items, a million steps.",
+      "v": "Order n squared is a loop inside a loop. A thousand items need a million steps."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Remember what you saw",
+    "src": "def first_repeat(tokens):\n    seen = set()\n    for token in tokens:\n        if token in seen:\n            return token\n        seen.add(token)\n\nprint(first_repeat([7, 3, 9, 3]))",
+    "hl": [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4,
+      5
+     ],
+     [
+      6
+     ],
+     [
+      8
+     ]
+    ],
+    "out": "3",
+    "say": [
+     {
+      "c": "Pattern one: use a set to remember.",
+      "v": "Pattern one is the most useful. Use a set to remember things."
+     },
+     {
+      "c": "For each token, ask if it is already in the set."
+     },
+     {
+      "c": "If it is new, write it down and move on."
+     },
+     {
+      "c": "One loop is enough, and the first repeat is three."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Two more patterns",
+    "items": [
+     "Two pointers: start at both ends",
+     "Sliding window: one in, one out"
+    ],
+    "say": [
+     {
+      "c": "In a sorted list, start at both ends and walk towards the middle."
+     },
+     {
+      "c": "For the best days in a row, slide a window, adding one day and dropping one."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "Stack or queue?",
+    "left": {
+     "h": "Stack",
+     "items": [
+      "newest out first",
+      "undo, brackets"
+     ]
+    },
+    "right": {
+     "h": "Queue",
+     "items": [
+      "oldest out first",
+      "orders in a shop"
+     ]
+    },
+    "say": [
+     {
+      "c": "A stack is a pile of plates, so the newest one comes off first."
+     },
+     {
+      "c": "A queue is a ticket line, so the oldest one is served first."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Binary search",
+    "src": "while low <= high:\n    middle = (low + high) // 2\n    if numbers[middle] == target:\n        return middle\n    if numbers[middle] < target:\n        low = middle + 1\n    else:\n        high = middle - 1",
+    "hl": [
+     [
+      1,
+      2
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5,
+      6,
+      7,
+      8
+     ]
+    ],
+    "say": [
+     {
+      "c": "In a sorted list, look at the middle first, like opening a dictionary."
+     },
+     {
+      "c": "If that is your number, you are done."
+     },
+     {
+      "c": "If not, throw away the wrong half, so a million items need about twenty looks."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "In the coding round",
+    "nodes": [
+     {
+      "t": "Repeat it",
+      "s": "in your own words"
+     },
+     {
+      "t": "Edge cases",
+      "s": "empty, one, repeats"
+     },
+     {
+      "t": "Slow, then fast",
+      "s": "say the Big O"
+     },
+     {
+      "t": "Code and test",
+      "s": "talk while you type"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "In an interview, first repeat the question in your own words."
+     },
+     {
+      "c": "Then ask about odd cases, like an empty list."
+     },
+     {
+      "c": "Say the simple slow way first, then suggest something better."
+     },
+     {
+      "c": "Only now write the code, and test it by hand with a small example."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Big O: how the work grows",
+     "A dict or set can replace a second loop",
+     "Think aloud, then code, then test"
+    ],
+    "say": [
+     {
+      "c": "Big O is about how the work grows, not about seconds."
+     },
+     {
+      "c": "Before you write a second loop, ask if a dict or a set can remember for you."
+     },
+     {
+      "c": "And in the interview, think aloud, because they want to see how you work."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Python wiki: Time complexity of lists, dicts and sets",
+   "u": "https://wiki.python.org/moin/TimeComplexity"
+  },
+  {
+   "t": "Python docs: collections (deque)",
+   "u": "https://docs.python.org/3/library/collections.html"
+  },
+  {
+   "t": "Python docs: bisect",
+   "u": "https://docs.python.org/3/library/bisect.html"
+  },
+  {
+   "t": "Python docs: Sorting techniques",
+   "u": "https://docs.python.org/3/howto/sorting.html"
+  }
+ ]
+}

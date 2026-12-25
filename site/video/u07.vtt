@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:06.600
+Meera's one big file has become hard to share and easy to break.
+
+00:00:06.920 --> 00:00:13.305
+This unit turns her script into a real project that other people can run and improve.
+
+00:00:14.575 --> 00:00:19.668
+Any Python file is a module, so prices can live in their own file.
+
+00:00:19.988 --> 00:00:24.973
+The main file imports the function it needs by name.
+
+00:00:25.293 --> 00:00:28.859
+Now it can use bill as if the function were written right here.
+
+00:00:30.129 --> 00:00:34.909
+A virtual environment is a private kitchen, so projects never fight over packages.
+
+00:00:35.229 --> 00:00:39.272
+pyproject.toml is the list of what your project needs.
+
+00:00:39.592 --> 00:00:44.051
+The lock file is the exact bill, so every laptop gets the same versions.
+
+00:00:45.321 --> 00:00:49.442
+uv init makes the project folder, and we step into it.
+
+00:00:49.762 --> 00:00:52.767
+uv add downloads a package and writes it on the list.
+
+00:00:53.087 --> 00:00:56.831
+uv run starts your code with the right packages.
+
+00:00:58.101 --> 00:01:01.833
+Share your code and the two files that list its packages.
+
+00:01:02.153 --> 00:01:07.781
+Keep .env out, because anyone with your key can spend your money.
+
+00:01:09.051 --> 00:01:12.270
+First you edit a file and save it, as you always do.
+
+00:01:12.590 --> 00:01:16.290
+Git add chooses which changes belong in the next save point.
+
+00:01:16.610 --> 00:01:21.508
+Git commit saves them with a short message, and you can always return here.
+
+00:01:21.828 --> 00:01:25.050
+Git push sends your saved commits to GitHub.
+
+00:01:26.320 --> 00:01:30.385
+In a team, make a branch for each task, so the main version keeps working.
+
+00:01:30.705 --> 00:01:35.492
+A pull request asks a teammate to check your changes.
+
+00:01:35.812 --> 00:01:39.511
+When they approve, your branch is merged into main.
+
+00:01:40.781 --> 00:01:45.581
+Give every project its own environment.
+
+00:01:45.901 --> 00:01:50.058
+Keep secrets out of your code, and cancel any key that leaks.
+
+00:01:50.378 --> 00:01:57.178
+Commit small steps with clear messages, and your work is never lost.

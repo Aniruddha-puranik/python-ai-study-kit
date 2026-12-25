@@ -1,0 +1,1058 @@
+{
+ "n": 24,
+ "id": "hired",
+ "stage": 5,
+ "title": "Capstone and getting hired",
+ "minutes": 90,
+ "idea": "Join everything into one working project, show it clearly, and apply with proof and not only promises.",
+ "hook": "Meera's app now takes orders, answers questions and asks before refunds. A software company down the road notices and asks, 'Who built this? Can we talk?' You have one evening to get ready. What do you show, and what do you say?",
+ "outcomes": [
+  "Plan and build a capstone in thin, working slices",
+  "Write a README and CV bullets that show proof",
+  "Prepare for each common interview round",
+  "Follow a 30-day plan and track the results"
+ ],
+ "jobskill": "Hiring teams look for people who can finish something small, explain their choices, and keep it running.",
+ "topics": [
+  {
+   "h": "What 'ready' honestly means",
+   "plain": "Finishing this course and the capstone makes you ready to **apply** for junior roles. It does not guarantee a job. Hiring also depends on your city, the market, luck, and how many people applied that week.\n\nWhat you control is **proof**. A certificate says you watched something. A working project says you can build something. Companies believe the second one more.\n\nLook at titles such as junior Python developer, backend intern, automation developer, software testing trainee, and junior AI engineer. You do not need to match every line of a job advert. If you can do more than half, apply.",
+   "like": "A driving licence says you may drive. It does not say you will win the race, but without practice on real roads you cannot even start.",
+   "table": {
+    "cols": [
+     "They ask",
+     "Your proof"
+    ],
+    "rows": [
+     [
+      "Can you write Python?",
+      "clean code on GitHub"
+     ],
+     [
+      "Can you build an API?",
+      "live link with docs page"
+     ],
+     [
+      "Can you use AI safely?",
+      "eval score, limits, approval"
+     ],
+     [
+      "Can you work in a team?",
+      "small commits, clear PRs"
+     ],
+     [
+      "Can you explain it?",
+      "a two-minute demo"
+     ]
+    ]
+   },
+   "code": [
+    {
+     "title": "Should I apply?",
+     "src": "advert = {\"python\", \"sql\", \"git\", \"fastapi\", \"aws\", \"docker\"}\nmine = {\"python\", \"sql\", \"git\", \"fastapi\", \"docker\", \"pytest\"}\n\nhave = advert & mine\nto_learn = advert - mine\nprint(f\"{len(have)} of {len(advert)} skills match\")\nprint(\"learn next:\", \", \".join(sorted(to_learn)))\nprint(\"apply\" if len(have) / len(advert) > 0.5 else \"not yet\")",
+     "out": "5 of 6 skills match\nlearn next: aws\napply",
+     "run": true,
+     "say": "Sets make this easy: `&` finds what both share, and `-` finds what is missing. The half-way rule is only a guide. Do this for ten adverts and the missing skill you see most often is your next topic.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "One finished project beats five half-done ones.",
+    "Be honest about what you do not know yet. It builds trust.",
+    "Internships, freelance work and open source count as experience."
+   ]
+  },
+  {
+   "h": "The capstone: one real product",
+   "plain": "The **capstone** is one project that joins everything you learned. Build the Chai Corner helpdesk. Even better, build the same idea for a place you know, such as a clinic or your uncle's shop.\n\nIt has five parts. A **FastAPI** app takes questions. **PostgreSQL** keeps orders and notes. **RAG** finds the right notes. A small **agent** can check an order, and can ask for a refund that a person must approve. **Tests, evals and Docker** make it safe to change and easy to run.\n\nKeep it small. A small thing that works is better than a big plan.",
+   "like": "It is like the final dish in a cooking course. You already know every ingredient; now you serve one full plate.",
+   "diagram": {
+    "title": "The capstone on one page",
+    "caption": "Every box is something you have already built once.",
+    "cols": 3,
+    "nodes": [
+     {
+      "id": "u",
+      "c": 1,
+      "r": 0,
+      "t": "User",
+      "s": "web page or docs",
+      "k": "start"
+     },
+     {
+      "id": "api",
+      "c": 1,
+      "r": 1,
+      "t": "FastAPI",
+      "s": "checks input",
+      "k": "step"
+     },
+     {
+      "id": "ag",
+      "c": 1,
+      "r": 2,
+      "t": "Agent",
+      "s": "step limits",
+      "k": "decision"
+     },
+     {
+      "id": "rag",
+      "c": 0,
+      "r": 3,
+      "t": "Search notes",
+      "s": "RAG tool",
+      "k": "step"
+     },
+     {
+      "id": "ord",
+      "c": 1,
+      "r": 3,
+      "t": "Check order",
+      "s": "safe tool",
+      "k": "step"
+     },
+     {
+      "id": "ref",
+      "c": 2,
+      "r": 3,
+      "t": "Ask refund",
+      "s": "risky tool",
+      "k": "step"
+     },
+     {
+      "id": "db",
+      "c": 0,
+      "r": 4,
+      "t": "Postgres",
+      "s": "pgvector + orders",
+      "k": "store"
+     },
+     {
+      "id": "ok",
+      "c": 2,
+      "r": 4,
+      "t": "Person says yes",
+      "s": "approval gate",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "u",
+      "t": "api"
+     },
+     {
+      "f": "api",
+      "t": "ag"
+     },
+     {
+      "f": "ag",
+      "t": "rag"
+     },
+     {
+      "f": "ag",
+      "t": "ord"
+     },
+     {
+      "f": "ag",
+      "t": "ref"
+     },
+     {
+      "f": "rag",
+      "t": "db"
+     },
+     {
+      "f": "ord",
+      "t": "db"
+     },
+     {
+      "f": "ref",
+      "t": "ok"
+     }
+    ]
+   },
+   "code": [
+    {
+     "title": "compose.yaml: start it all with one command",
+     "src": "services:\n  api:\n    build: .\n    ports: [\"8000:8000\"]\n    env_file: .env\n    environment:\n      DATABASE_URL: postgresql://chai:${DB_PASSWORD}@db:5432/chai\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: pgvector/pgvector:1.0.0-pg19\n    environment:\n      POSTGRES_USER: chai\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n    volumes:\n      - dbdata:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U chai\"]\n      interval: 5s\n      retries: 10\nvolumes:\n  dbdata:",
+     "run": false,
+     "say": "`docker compose up --build` starts the database, waits until it is healthy, then starts your app. The image is PostgreSQL with pgvector inside. Secrets come from `.env`, which never goes into Git.",
+     "lang": "yaml"
+    }
+   ]
+  },
+  {
+   "h": "Build it in thin slices",
+   "plain": "Beginners often build the whole database, then the whole API, and see nothing work for weeks. Do the opposite. Build a **thin slice**: the smallest version that works from end to end.\n\nSlice 1: `/ask` returns a fixed answer. Slice 2: it searches real notes. Slice 3: the model writes the answer, with sources. Slice 4: orders and the agent. Slice 5: approval, limits, evals. Slice 6: Docker and a live link.\n\nAfter each slice, run the tests, commit, and update the README. If you stop at any point, you still have something to show.",
+   "like": "Do not bake ten empty layers and hope. Cut one full slice of cake, taste it, then make the cake bigger.",
+   "code": [
+    {
+     "title": "app/main.py: the heart of slice 3",
+     "src": "from fastapi import Depends, FastAPI\nfrom pydantic import BaseModel, Field\nfrom app.ai import ask_claude\nfrom app.notes import search_notes\n\napp = FastAPI(title=\"Chai Corner helpdesk\")\n\nclass Question(BaseModel):\n    question: str = Field(min_length=1, max_length=500)\n\ndef get_search():\n    return search_notes\n\ndef get_model():\n    return ask_claude\n\n@app.post(\"/ask\")\ndef ask(body: Question, search=Depends(get_search),\n        model=Depends(get_model)):\n    notes = search(body.question)\n    if not notes:\n        return {\"answer\": \"I do not know.\", \"sources\": []}\n    return {\"answer\": model(body.question, notes),\n            \"sources\": [n[\"source\"] for n in notes]}",
+     "run": false,
+     "say": "The route is short because each job has its own file. Search and model arrive through `Depends`, so a test can swap them. `Field` rejects empty and very long questions.",
+     "lang": "python"
+    },
+    {
+     "title": "tests/test_ask.py: no key, no database",
+     "src": "from fastapi.testclient import TestClient\nfrom app.main import app, get_model, get_search\n\ndef fake_search(question):\n    return [{\"source\": \"handbook.md\", \"text\": \"Same day only.\"}]\n\ndef fake_model(question, notes):\n    return \"Refunds are same day only.\"\n\ndef test_answer_shows_its_source():\n    app.dependency_overrides[get_search] = lambda: fake_search\n    app.dependency_overrides[get_model] = lambda: fake_model\n    client = TestClient(app)\n    reply = client.post(\"/ask\", json={\"question\": \"Refund?\"})\n    app.dependency_overrides.clear()\n\n    assert reply.status_code == 200\n    assert reply.json()[\"sources\"] == [\"handbook.md\"]",
+     "run": false,
+     "say": "`dependency_overrides` puts the fakes in place of the real parts. This test is free and takes well under a second, so GitHub Actions can run it on every push.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "One slice at a time",
+    "caption": "Each trip round the loop leaves you with a working app.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "p",
+      "c": 0,
+      "r": 0,
+      "t": "Pick one slice",
+      "s": "small, end to end",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Build it",
+      "k": "step"
+     },
+     {
+      "id": "t",
+      "c": 0,
+      "r": 2,
+      "t": "Test it",
+      "s": "fakes first",
+      "k": "step"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 3,
+      "t": "Commit + README",
+      "k": "step"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 4,
+      "t": "Show someone",
+      "s": "real feedback",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "p",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "t"
+     },
+     {
+      "f": "t",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "p",
+      "l": "next slice",
+      "back": true
+     }
+    ]
+   },
+   "trap": {
+    "bad": "git commit -m \"final final v2\"",
+    "good": "git commit -m \"Reject empty questions\"",
+    "why": "Employers do read commit history. Small commits with clear messages show how you work."
+   }
+  },
+  {
+   "h": "README and portfolio",
+   "plain": "A busy reviewer may give your project one or two minutes. The **README** must do the talking. Put the most useful things first: what it does, a live link or short video, and how to run it.\n\nThen show your thinking. Which choices did you make, and why? What does not work yet? Include your eval score.\n\nYour **portfolio** can be your GitHub profile with two or three pinned projects. Hide the unfinished ones. Before you make a repo public, check its whole history for keys. If a key was ever committed, cancel it and make a new one.",
+   "like": "A README is the menu board outside the stall. If people cannot see what you sell in a few seconds, they walk on.",
+   "code": [
+    {
+     "title": "A README that answers real questions",
+     "src": "# Chai Corner helpdesk\nAnswers customer questions from the shop's own handbook,\nshows its source, and asks a person before any refund.\n\nLive demo: <link>      2-minute video: <link>\n\n## Run it\n    cp .env.example .env     # add your own keys\n    docker compose up --build\n    open http://localhost:8000/docs\n\n## How it works\nOne diagram, then 5 lines of text.\n\n## Results\nEval: <passed> of 40 cases. p95: <seconds>. Cost per answer: <cost>.\n\n## Choices I made\n- pgvector, because orders already live in PostgreSQL.\n- Approval is in code, so a prompt cannot skip it.\n\n## Known limits\n- English only. Scanned PDFs are not read yet.",
+     "run": false,
+     "say": "The first three lines say what it does and why it is different. Replace everything in `< >` with your own real links and numbers. 'Known limits' is a strength: it shows you tested it.",
+     "lang": "text"
+    }
+   ],
+   "points": [
+    "Add a `.env.example` with empty values, never the real `.env`.",
+    "Ask a friend to follow the README on a fresh laptop. Fix every place they get stuck.",
+    "Put a spending limit on your AI key before you share a live demo."
+   ]
+  },
+  {
+   "h": "CV bullets that show proof",
+   "plain": "Keep the CV to one page. Put projects above the list of courses. Each project gets two or three bullets.\n\nA strong bullet has three parts: **what you built**, **how you built it**, and **the result**. Start with an action word such as built, tested, cut or deployed.\n\nUse only numbers you measured yourself. Your eval score, response time, number of tests and cost per answer are all real numbers. Never invent users or percentages. An interviewer will ask how you measured them.\n\nCopy the exact skill words from the advert, but only for skills you truly have.",
+   "like": "'I cook well' tells little. 'I cooked lunch for 40 people, on time, for six months' tells a lot.",
+   "table": {
+    "cols": [
+     "Weak",
+     "Strong"
+    ],
+    "rows": [
+     [
+      "Made a chatbot in Python",
+      "Built a FastAPI helpdesk that answers from 60 handbook notes and cites each source"
+     ],
+     [
+      "Used AI and databases",
+      "Added search with PostgreSQL and pgvector; right note in top 3 for 36 of 40 test questions"
+     ],
+     [
+      "Know testing",
+      "Wrote 45 pytest tests with a fake model; GitHub Actions runs them on every push"
+     ],
+     [
+      "Good at Docker",
+      "Packed app and database with Docker Compose; starts with one command"
+     ]
+    ]
+   },
+   "code": [
+    {
+     "title": "A fill-in pattern",
+     "src": "[Action word] [what you built]\nusing [main tools],\nso that [who] can [do what];\n[number you measured yourself].\n\nExample:\nBuilt an order-checking agent in Python with a step limit and\nhuman approval for refunds, so staff can handle routine questions;\nall 8 attack tests ended with no refund sent.",
+     "run": false,
+     "say": "The numbers here and in the table are examples. Write yours from your own eval report and test run.",
+     "lang": "text"
+    }
+   ],
+   "trap": {
+    "bad": "Expert in Python, AI, ML, AWS, React",
+    "good": "Python (3 projects), FastAPI, SQL.\nLearning: AWS",
+    "why": "Every word on your CV is an invitation to ask about it. List what you can discuss for five minutes."
+   }
+  },
+  {
+   "h": "The interview rounds",
+   "plain": "Companies differ, but many follow a similar path. There is a short call, a coding round, a project talk, and a final chat about how you work. Ask the recruiter what to expect. That is a normal question.\n\nIn a **coding round**, talk while you think. Repeat the question in your own words, ask about odd cases, give a simple solution, then improve it.\n\nIn the **project talk**, explain one problem you hit and how you fixed it. Use this order: situation, task, action, result.\n\nIf you do not know something, say so, and then say how you would find out.",
+   "like": "It is like a cricket trial. They watch how you play each ball and how you react to a miss, not only the final score.",
+   "code": [
+    {
+     "title": "A typical first coding question",
+     "src": "# \"Return the first order id that appears twice, or None.\"\ndef first_repeat(order_ids):\n    seen = set()\n    for order_id in order_ids:\n        if order_id in seen:\n            return order_id\n        seen.add(order_id)\n    return None\n\nprint(first_repeat([7, 3, 9, 3, 7]))\nprint(first_repeat([1, 2]))\nprint(first_repeat([]))",
+     "out": "3\nNone\nNone",
+     "run": true,
+     "say": "Say it aloud: 'I could compare every pair, but that is slow. A set remembers what I have seen, so one pass is enough. That is O(n) time and up to O(n) memory.' Then test a normal, a no-repeat and an empty list.",
+     "lang": "python"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Round",
+     "They check",
+     "Prepare"
+    ],
+    "rows": [
+     [
+      "Short call",
+      "interest, clear speech",
+      "60-second introduction"
+     ],
+     [
+      "Coding",
+      "how you solve and explain",
+      "units 5 and 11, aloud"
+     ],
+     [
+      "Project talk",
+      "did you really build it?",
+      "demo, one bug story"
+     ],
+     [
+      "SQL and APIs",
+      "daily work basics",
+      "units 12 to 14"
+     ],
+     [
+      "Final chat",
+      "teamwork, learning",
+      "3 true stories, 3 questions"
+     ]
+    ]
+   },
+   "diagram": {
+    "title": "From application to offer",
+    "caption": "A 'no' sends you back with one thing to improve. It is a normal part of the road.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Apply",
+      "s": "CV + project link",
+      "k": "start"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 1,
+      "t": "Short call",
+      "k": "step"
+     },
+     {
+      "id": "t",
+      "c": 0,
+      "r": 2,
+      "t": "Coding round",
+      "k": "step"
+     },
+     {
+      "id": "p",
+      "c": 0,
+      "r": 3,
+      "t": "Project talk",
+      "k": "step"
+     },
+     {
+      "id": "r",
+      "c": 0,
+      "r": 4,
+      "t": "Offer?",
+      "k": "decision"
+     },
+     {
+      "id": "n",
+      "c": 1,
+      "r": 4,
+      "t": "Write notes",
+      "s": "what to improve",
+      "k": "note"
+     },
+     {
+      "id": "o",
+      "c": 0,
+      "r": 5,
+      "t": "Read it carefully",
+      "k": "out"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "t"
+     },
+     {
+      "f": "t",
+      "t": "p"
+     },
+     {
+      "f": "p",
+      "t": "r"
+     },
+     {
+      "f": "r",
+      "t": "o",
+      "l": "yes"
+     },
+     {
+      "f": "r",
+      "t": "n",
+      "l": "no"
+     },
+     {
+      "f": "n",
+      "t": "a",
+      "l": "try again",
+      "back": true
+     }
+    ]
+   }
+  },
+  {
+   "h": "Your 30-day plan",
+   "plain": "This plan needs about two to three hours a day. If you have one hour, take 60 days. The order matters more than the speed.\n\nBuild first, then write about it, then apply. Keep practising while you apply, because replies can take weeks. Many applications get no reply at all. That happens to good people too.\n\nTrack every application in a small table: company, role, date, reply, next step. After 20 applications with no calls, change the CV. After five calls with no next round, practise speaking. Let the numbers tell you what to fix.",
+   "like": "It is like training for a race. You run a little on most days, not 30 kilometres on the last evening.",
+   "code": [
+    {
+     "title": "30 days, day by day",
+     "src": "WEEK 1: BUILD THE CORE\n 1     Pick your topic. Write 20 notes and 20 test questions.\n 2-3   Slice 1 and 2: /ask with real search. Commit daily.\n 4-5   Slice 3: model answers with sources. Tests with fakes.\n 6-7   Slice 4: orders in PostgreSQL and the agent.\n\nWEEK 2: MAKE IT SOLID\n 8-9   Approval gate, step and cost limits, input checks.\n10-11  Eval: 40 cases, 5 of them attacks. Fix the worst three.\n12-13  Docker Compose, GitHub Actions, put it online.\n14     Rest, then ask two people to try it.\n\nWEEK 3: SHOW IT\n15-16  README, diagram, 2-minute video.\n17-18  One-page CV, GitHub profile, LinkedIn page.\n19-21  One SQL and two coding problems a day, spoken aloud.\n\nWEEK 4 AND A BIT: APPLY\n22-26  Two careful applications a day. One coding problem.\n27-28  Two practice interviews with a friend. Record one.\n29     Fix what the recording showed. Improve one CV bullet.\n30     Review your table. Plan the next 30 days.",
+     "run": false,
+     "say": "Each line ends with something you can see: a commit, a score, a video, a sent application. Tick them off. If a day slips, move the plan by a day and carry on.",
+     "lang": "text"
+    }
+   ],
+   "points": [
+    "A careful application names one thing from the advert and links the matching project.",
+    "Tell people you know that you are looking. Many first jobs come through someone.",
+    "Never pay anyone who promises a job in return for a fee."
+   ]
+  },
+  {
+   "h": "Keeping your skills fresh",
+   "plain": "Tools in this field change fast. The basics change slowly: Python, SQL, HTTP, Git, testing and clear thinking. Spend most of your time there.\n\nSet a small weekly habit. One hour to read release notes for tools you really use. One hour to improve your own project. Once a month, update your packages and run the tests and evals. That is real maintenance work, and it makes a good interview story.\n\nWhen a shiny new tool appears, ask three questions. What problem does it solve? Do I have that problem? What do the official docs say?",
+   "like": "A knife stays sharp with a little care each week. Buying a new knife every month does not teach you to cook.",
+   "code": [
+    {
+     "title": "A monthly care routine",
+     "src": "uv lock --upgrade     # find newer versions of your packages\nuv sync               # install them\nuv run ruff check .\nuv run pytest\ngit commit -am \"Update packages\"",
+     "run": false,
+     "say": "Do this on a new branch. If a test fails, read that package's release notes. For an AI app, also run your eval after changing a model or a prompt.",
+     "lang": "bash"
+    }
+   ],
+   "table": {
+    "cols": [
+     "How often",
+     "Do this"
+    ],
+    "rows": [
+     [
+      "Every week",
+      "one improvement to your project"
+     ],
+     [
+      "Every month",
+      "update packages, run tests and evals"
+     ],
+     [
+      "Every 3 months",
+      "one new skill a job advert asked for"
+     ],
+     [
+      "Every October",
+      "read what is new in Python"
+     ]
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "Capstone: build + show",
+   "blocks": [
+    {
+     "t": "box",
+     "x": "Ready to APPLY. No promise of a job."
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 1,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "Thin slice",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 0,
+        "r": 1,
+        "t": "Test + commit",
+        "k": "step"
+       },
+       {
+        "id": "c",
+        "c": 0,
+        "r": 2,
+        "t": "Show someone",
+        "k": "out"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c"
+       },
+       {
+        "f": "c",
+        "t": "a",
+        "l": "next",
+        "back": true
+       }
+      ]
+     }
+    },
+    {
+     "t": "h",
+     "x": "5 parts"
+    },
+    {
+     "t": "p",
+     "x": "FastAPI + Postgres + RAG + agent + tests/Docker"
+    },
+    {
+     "t": "trick",
+     "x": "FP-RAT: FastAPI, Postgres, RAG, Agent, Tests"
+    },
+    {
+     "t": "h",
+     "x": "README order"
+    },
+    {
+     "t": "num",
+     "x": [
+      "what it does",
+      "live link / video",
+      "how to run",
+      "results + choices",
+      "known limits"
+     ]
+    },
+    {
+     "t": "li",
+     "x": [
+      "key in Git history? -> ==cancel it=="
+     ]
+    }
+   ]
+  },
+  {
+   "title": "CV, interview, 30 days",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "CV bullet"
+    },
+    {
+     "t": "p",
+     "x": "__built what__ + __how__ + ==measured result=="
+    },
+    {
+     "t": "p",
+     "x": "only numbers I measured myself!"
+    },
+    {
+     "t": "h",
+     "x": "Coding round"
+    },
+    {
+     "t": "num",
+     "x": [
+      "say the question back",
+      "ask odd cases",
+      "simple way first",
+      "improve, then test"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Project story: STAR"
+    },
+    {
+     "t": "p",
+     "x": "Situation, Task, Action, Result"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "days",
+      "do"
+     ],
+     "rows": [
+      [
+       "1-14",
+       "build + eval + live"
+      ],
+      [
+       "15-21",
+       "README, CV, practise"
+      ],
+      [
+       "22-30",
+       "apply, mock interviews"
+      ]
+     ]
+    },
+    {
+     "t": "box",
+     "x": "No calls? fix CV. No 2nd round? practise talking."
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Check a README",
+   "level": "easy",
+   "task": "Write `missing_sections(readme, needed)`. `readme` is the full text. A section is a line that starts with one or more `#`, followed by its title. Return the titles from `needed` that have no such heading, in the same order. Ignore upper and lower case and extra spaces around the title. A word in normal text does not count as a heading.",
+   "starter": "def missing_sections(readme, needed):\n    # TODO: collect the headings, then compare with needed\n    return [title for title in needed if title not in readme]",
+   "hint": "Look at the text one line at a time. Clean each heading in the same way as the titles you compare it with.",
+   "solution": "def missing_sections(readme, needed):\n    headings = set()\n    for line in readme.splitlines():\n        if line.startswith(\"#\"):\n            headings.add(line.lstrip(\"#\").strip().lower())\n    return [title for title in needed if title.strip().lower() not in headings]",
+   "tests": "text = \"# Chai Corner\\n\\n## Run it\\nSee results below.\\n\\n##  KNOWN limits \\n- English only\"\nassert missing_sections(text, [\"Run it\"]) == [], \"a heading with ## counts\"\nassert missing_sections(text, [\"Results\"]) == [\"Results\"], \"a word in normal text is not a heading\"\nassert missing_sections(text, [\"Known limits\"]) == [], \"ignore case and extra spaces\"\nassert missing_sections(text, [\"Results\", \"Run it\", \"Demo\"]) == [\"Results\", \"Demo\"], \"keep the order of needed\"\nassert missing_sections(\"\", [\"Run it\"]) == [\"Run it\"], \"an empty README is missing everything\""
+  },
+  {
+   "title": "Coding round: top sellers",
+   "level": "medium",
+   "task": "A question in the style of a first coding round. Write `top_sellers(orders, n)`. `orders` is a list of `(item, cups)` pairs. Return the `n` best items as `(item, total)` pairs, with the largest total first. When totals are equal, sort by item name from A to Z. Before you code, say your plan aloud.",
+   "starter": "def top_sellers(orders, n):\n    # TODO: add up the cups for each item, then sort and cut\n    return orders[:n]",
+   "hint": "First add up, then sort. A sorting key can be a tuple, so it can hold two rules at once. The two rules point in opposite directions.",
+   "solution": "def top_sellers(orders, n):\n    totals = {}\n    for item, cups in orders:\n        totals[item] = totals.get(item, 0) + cups\n    ranked = sorted(totals.items(), key=lambda pair: (-pair[1], pair[0]))\n    return ranked[:n]",
+   "tests": "orders = [(\"masala\", 2), (\"ginger\", 5), (\"masala\", 4), (\"lemon\", 5), (\"plain\", 1)]\nassert top_sellers(orders, 1) == [(\"masala\", 6)], \"add up repeated items before ranking\"\nassert top_sellers(orders, 3) == [(\"masala\", 6), (\"ginger\", 5), (\"lemon\", 5)], \"equal totals go A to Z\"\nassert top_sellers(orders, 99)[-1] == (\"plain\", 1), \"asking for too many returns all of them\"\nassert top_sellers([], 3) == [], \"no orders, no sellers\"\nassert orders[0] == (\"masala\", 2) and len(orders) == 5, \"do not change the caller's list\""
+  },
+  {
+   "title": "Protect the demo's AI bill",
+   "level": "stretch",
+   "task": "Your live demo calls a paid model, so limit each user. Write a class `RateLimiter(limit, window)` with a method `allow(user, now)`. `now` is a time in seconds and never goes backwards. Return True if this user has had fewer than `limit` allowed calls in the last `window` seconds, otherwise False. A call made exactly `window` seconds ago no longer counts. Refused calls do not count. Forget old times, so that memory does not keep growing for an active user.",
+   "starter": "from collections import deque\n\nclass RateLimiter:\n    def __init__(self, limit, window):\n        self.limit = limit\n        self.window = window\n        self.calls = {}\n\n    def allow(self, user, now):\n        # TODO: forget old calls, then decide\n        return True",
+   "hint": "This is the sliding window from unit 11, with one queue of times for each user. Clean the left end of the queue before you count.",
+   "solution": "from collections import deque\n\nclass RateLimiter:\n    def __init__(self, limit, window):\n        self.limit = limit\n        self.window = window\n        self.calls = {}\n\n    def allow(self, user, now):\n        times = self.calls.setdefault(user, deque())\n        while times and now - times[0] >= self.window:\n            times.popleft()\n        if len(times) >= self.limit:\n            return False\n        times.append(now)\n        return True",
+   "tests": "r = RateLimiter(limit=2, window=60)\nassert r.allow(\"asha\", 0) and r.allow(\"asha\", 10), \"the first two calls are allowed\"\nassert not r.allow(\"asha\", 20), \"the third call inside the window is refused\"\nassert r.allow(\"ravi\", 20), \"each user has a separate limit\"\nassert not r.allow(\"asha\", 59), \"the call at 0 still counts at 59\"\nassert r.allow(\"asha\", 60), \"a call exactly 60 seconds old no longer counts\"\nassert not r.allow(\"asha\", 65), \"the calls at 10 and 60 fill the window\"\nassert r.allow(\"asha\", 70), \"refused calls must not use up the limit\"\nbig = RateLimiter(limit=1, window=10)\nfor t in range(0, 1000, 10):\n    assert big.allow(\"asha\", t), \"one call every 10 seconds is fine\"\nassert len(big.calls[\"asha\"]) <= 1, \"old times should be forgotten\""
+  }
+ ],
+ "project": {
+  "title": "The capstone",
+  "brief": "Build a helpdesk with FastAPI, PostgreSQL, RAG and a small agent, for Chai Corner or a real place you know. Put it online with tests, an eval score and a README that a stranger can follow.",
+  "steps": [
+   "Write 20 notes and 40 test questions, including 5 with no answer and 5 attacks.",
+   "Build `/ask` in slices: fixed answer, real search, then model answer with sources.",
+   "Add an agent with `check_order` and `request_refund`; a refund waits for a person's yes.",
+   "Add limits, input checks, a trace for each request, and pytest tests with a fake model.",
+   "Run it with Docker Compose, test it in GitHub Actions, and deploy it with a spending limit.",
+   "Write the README, record a two-minute demo, and write three CV bullets from your real numbers."
+  ],
+  "done": [
+   "A friend can start it from the README with no help from you.",
+   "Tests pass in GitHub Actions without any AI key.",
+   "The eval prints a score, and no attack leads to a refund.",
+   "You can explain every file without notes."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "What does finishing this course and the capstone give you?",
+   "o": [
+    "A guaranteed job at a company that uses Python",
+    "A senior title",
+    "Readiness to apply for junior roles, with proof",
+    "A salary promise"
+   ],
+   "a": 2,
+   "why": "It gives you skills and proof; the hiring decision also depends on things you do not control."
+  },
+  {
+   "q": "What is a thin slice?",
+   "o": [
+    "A small version that works from end to end",
+    "The complete database, built before any of the app",
+    "A short README",
+    "A CV with less text"
+   ],
+   "a": 0,
+   "why": "A thin slice goes through every layer, so you always have something that works."
+  },
+  {
+   "q": "Which CV bullet is strongest, if it is true?",
+   "o": [
+    "Hard-working and passionate about AI",
+    "Knows Python, Java, C++, AI, ML, cloud, Docker, SQL and many more tools",
+    "Made many projects",
+    "Built a FastAPI helpdesk; right note found for 36 of 40 test questions"
+   ],
+   "a": 3,
+   "why": "It says what was built, with which tool, and a result that was measured."
+  },
+  {
+   "q": "Why test the capstone with a fake model?",
+   "o": [
+    "Fake models are smarter",
+    "Tests stay free, fast and the same every time",
+    "Because it is not possible to test real models",
+    "It hides bugs"
+   ],
+   "a": 1,
+   "why": "The fake removes cost and surprise; a separate eval checks the real model."
+  },
+  {
+   "q": "You find an API key in an old commit of your public repo. What comes first?",
+   "o": [
+    "Delete the line in a new commit",
+    "Cancel the key and create a new one",
+    "Rename the repo",
+    "Do nothing, it is old"
+   ],
+   "a": 1,
+   "why": "The old commit is still readable, so the key must stop working at once."
+  },
+  {
+   "q": "In a coding round you get stuck. What is best?",
+   "o": [
+    "Stay silent until you have the complete answer ready",
+    "Say you give up",
+    "Say what you have tried and solve a smaller case",
+    "Change the topic"
+   ],
+   "a": 2,
+   "why": "Interviewers want to follow your thinking, and a smaller case often opens the way."
+  }
+ ],
+ "interview": [
+  {
+   "q": "Tell me about yourself.",
+   "a": "I am a junior Python developer. In my latest project I built a helpdesk that answers questions from a shop's own handbook, using FastAPI, PostgreSQL and a language model. I enjoy making things reliable, so it has tests, an eval score and approval before refunds. I am now looking for a team where I can learn and ship real features."
+  },
+  {
+   "q": "What was the hardest bug in your project?",
+   "a": "My helper gave wrong refund answers, and I first blamed the prompt. When I printed the retrieved chunks, the right rule was missing because my chunks were too big. I split them by rule, ran the eval again, and the refund questions passed. Now I always check the search first."
+  },
+  {
+   "q": "You have no work experience. Why should we consider you?",
+   "a": "That is true, so I want to show you my work instead. I built, tested and deployed a complete project, and I can walk you through any file. I know I still have a lot to learn about large codebases, and I ask questions early."
+  },
+  {
+   "q": "Did AI write your project?",
+   "a": "I used an AI assistant for drafts and for test ideas, and I read and tested everything before committing. For example, it once missed the case where a value is exactly on the limit, and my test caught it. I can explain any line, so please pick one."
+  }
+ ],
+ "recall": [
+  "The course plus capstone makes you ready to apply; it does not promise a job.",
+  "Build thin slices that work from end to end.",
+  "README first lines: what it does, a link, how to run it.",
+  "CV bullet = what you built + how + a result you measured.",
+  "In a coding round: repeat, ask, simple way, improve, test, all aloud.",
+  "Track applications, and let the results show you what to fix."
+ ],
+ "ai": {
+  "prompt": "Act as a friendly but honest interviewer for a junior Python role. I will paste my project README. Ask me one question at a time: first about what I built, then one design choice, one bug, one test, and one small coding question about lists or dictionaries. Wait for my answer each time. After each answer, tell me one thing that was clear and one thing that was missing, without writing a perfect answer for me. At the end, tell me the two topics I should practise most.",
+  "check": "Check that its questions match what your README says, and remove private details before you paste it. If it suggests numbers or experience for your CV that are not true, do not use them."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Capstone and getting hired",
+    "sub": "From learner to applicant",
+    "say": [
+     {
+      "c": "You have learned Python, data, APIs and AI.",
+      "v": "You have learned Python, data, A P Is and A I."
+     },
+     {
+      "c": "Now let us turn all of that into proof that a company can see."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "What this course gives you",
+    "left": {
+     "h": "Yes",
+     "items": [
+      "Ready to apply",
+      "A project to show"
+     ]
+    },
+    "right": {
+     "h": "No",
+     "items": [
+      "No guaranteed job",
+      "No instant expert"
+     ]
+    },
+    "say": [
+     {
+      "c": "First, let us be honest. After the capstone, you are ready to apply for junior roles, with a real project."
+     },
+     {
+      "c": "No course can guarantee a job, because hiring also depends on timing, your city and luck."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "One project, all skills",
+    "nodes": [
+     {
+      "t": "FastAPI",
+      "s": "takes the question"
+     },
+     {
+      "t": "Agent",
+      "s": "picks a tool"
+     },
+     {
+      "t": "Notes + orders",
+      "s": "in PostgreSQL"
+     },
+     {
+      "t": "Reply",
+      "s": "with its source"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "Your capstone is a helpdesk. A web app receives the customer's question."
+     },
+     {
+      "c": "A small agent decides which tool to use, with limits set by you."
+     },
+     {
+      "c": "It looks in the notes or in the orders, which live in one database."
+     },
+     {
+      "c": "Then it replies and shows its source. Refunds wait for a person."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "Test it with a fake model",
+    "src": "def fake_model(question, notes):\n    return \"Same day only.\"\n\ndef test_ask():\n    reply = ask(\"Refund?\", fake_model)\n    assert reply[\"answer\"]\n    assert reply[\"sources\"]",
+    "hl": [
+     [
+      1,
+      2
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      6,
+      7
+     ]
+    ],
+    "say": [
+     {
+      "c": "In tests, a fake model gives a fixed answer. It is free and fast."
+     },
+     {
+      "c": "We ask a question, using the fake in place of the real one."
+     },
+     {
+      "c": "Then we check that we got an answer, and that it shows a source."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "A strong CV line",
+    "boxes": [
+     {
+      "name": "What",
+      "value": "Built a helpdesk"
+     },
+     {
+      "name": "How",
+      "value": "FastAPI, SQL"
+     },
+     {
+      "name": "Result",
+      "value": "36 of 40 found"
+     }
+    ],
+    "say": [
+     {
+      "c": "A strong line on your CV has three parts. First, say what you built.",
+      "v": "A strong line on your C V has three parts. First, say what you built."
+     },
+     {
+      "c": "Next, say which tools you used to build it."
+     },
+     {
+      "c": "Last, give a result that you measured yourself. Never invent a number."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "In the coding round",
+    "items": [
+     "Repeat the question",
+     "Ask about odd cases",
+     "Simple first, then better"
+    ],
+    "say": [
+     {
+      "c": "In a coding round, first repeat the question in your own words."
+     },
+     {
+      "c": "Ask about odd cases, such as an empty list."
+     },
+     {
+      "c": "Write the simple solution, then improve it, and keep talking while you think."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Your next 30 days",
+    "items": [
+     "Weeks 1 and 2: build and test",
+     "Week 3: README, CV, practice",
+     "After that: apply and improve"
+    ],
+    "say": [
+     {
+      "c": "Now your next thirty days. For two weeks, build your project, test it, and put it online."
+     },
+     {
+      "c": "In week 3, write the README and the CV, and practise aloud.",
+      "v": "In week three, write the read me file and the C V, and practise aloud."
+     },
+     {
+      "c": "After that, apply with care, and learn from every reply."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Show proof, not promises",
+     "Finish one small thing well",
+     "Keep learning every week"
+    ],
+    "say": [
+     {
+      "c": "Show proof, and not only promises."
+     },
+     {
+      "c": "Finish one small thing, and finish it well."
+     },
+     {
+      "c": "Keep learning a little every week. You have come a long way already."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "FastAPI: Testing dependencies with overrides",
+   "u": "https://fastapi.tiangolo.com/advanced/testing-dependencies/"
+  },
+  {
+   "t": "GitHub Docs: About READMEs",
+   "u": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes"
+  },
+  {
+   "t": "Docker Docs: Compose startup order",
+   "u": "https://docs.docker.com/compose/how-tos/startup-order/"
+  },
+  {
+   "t": "uv: Locking and syncing",
+   "u": "https://docs.astral.sh/uv/concepts/projects/sync/"
+  }
+ ]
+}

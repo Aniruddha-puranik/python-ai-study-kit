@@ -1,0 +1,1177 @@
+{
+ "n": 17,
+ "id": "ship",
+ "stage": 3,
+ "title": "Docker, CI and going live",
+ "minutes": 75,
+ "idea": "Pack your app with everything it needs, let a robot test every change, and run it on a computer that is always on.",
+ "hook": "Meera's order app works well on your laptop. Then her cousin tries it on his computer, and it breaks because he has an older Python. Meera also wants customers to order at night, when your laptop is asleep. You need to pack the app in a box that runs anywhere, and put that box on the internet.",
+ "outcomes": [
+  "Pack a FastAPI app into a Docker image and run it",
+  "Start an app and its database with one Compose command",
+  "Set up GitHub Actions to test every change",
+  "Go live safely with health checks, logs and a rollback plan"
+ ],
+ "jobskill": "Most backend teams ship Python as Docker images, and a CI check must pass before your code is merged.",
+ "topics": [
+  {
+   "h": "Image and container",
+   "plain": "Your app needs more than your code. It needs the right Python, the right packages and the right settings. Your laptop has them. Another computer may not. That is why people say \"but it works on my machine\".\n\n**Docker** is a tool that packs your app with everything it needs. The packed box is called an **image**. It is a read-only file bundle, and it does not change.\n\nWhen you start an image, you get a **container**. A container is a running copy of the image, kept apart from the rest of the computer. One image can start many containers, and each one starts out the same.",
+   "like": "An image is the recipe plus all the ingredients, sealed in a tiffin box. A container is the meal you serve from it. The same sealed box gives the same meal in any kitchen.",
+   "code": [
+    {
+     "title": "Your first container",
+     "src": "# Needs Docker Desktop (Windows, Mac) or Docker Engine (Linux)\ndocker run --rm python:3.14-slim python -c \"print('Hello!')\"",
+     "run": false,
+     "say": "Docker downloads an image that already has Python 3.14. Then it starts a container and runs one line inside it. `--rm` removes the container when it stops.",
+     "lang": "bash",
+     "out": "Hello!"
+    }
+   ],
+   "diagram": {
+    "title": "From file to running app",
+    "caption": "One image is built once, then started as many times as you like.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "f",
+      "c": 0,
+      "r": 0,
+      "t": "Dockerfile",
+      "k": "start",
+      "s": "your written steps"
+     },
+     {
+      "id": "i",
+      "c": 0,
+      "r": 1,
+      "t": "Image",
+      "k": "store",
+      "s": "packed and read-only"
+     },
+     {
+      "id": "c1",
+      "c": 0,
+      "r": 2,
+      "t": "Container 1",
+      "k": "out",
+      "s": "a running copy"
+     },
+     {
+      "id": "c2",
+      "c": 1,
+      "r": 2,
+      "t": "Container 2",
+      "k": "out",
+      "s": "another running copy"
+     }
+    ],
+    "edges": [
+     {
+      "f": "f",
+      "t": "i",
+      "l": "build"
+     },
+     {
+      "f": "i",
+      "t": "c1",
+      "l": "run"
+     },
+     {
+      "f": "i",
+      "t": "c2",
+      "l": "run"
+     }
+    ]
+   },
+   "points": [
+    "A container shares the computer's core system, so it starts faster than a full virtual machine.",
+    "Delete a container and any files written only inside it are gone.",
+    "On a phone? Read along here. The practice tasks need only Python."
+   ]
+  },
+  {
+   "h": "Write a Dockerfile",
+   "plain": "A **Dockerfile** is a text file with the steps to build your image. Docker reads it from top to bottom, like Python reads a program.\n\nYou start from a ready-made image that has Python. You copy in your list of packages and install them. Then you copy your code and say which command starts the app.\n\nThis file goes in your project folder next to `pyproject.toml`. It must be named `Dockerfile`, with no ending. A second file, `.dockerignore`, lists what must stay out of the image.",
+   "like": "A Dockerfile is the setup card for a new branch of the stall. Rent this kitchen, bring these supplies, then open the counter.",
+   "code": [
+    {
+     "title": "Dockerfile for the FastAPI app",
+     "src": "FROM python:3.14-slim\nCOPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/\nENV UV_NO_DEV=1\nWORKDIR /app\n\n# 1. Packages first: this list changes rarely\nCOPY pyproject.toml uv.lock ./\nRUN uv sync --locked --no-install-project\n\n# 2. Your code second: it changes all the time\nCOPY . .\n\n# 3. Do not run the app as the all-powerful root user\nRUN useradd --create-home appuser\nUSER appuser\n\nENV PATH=\"/app/.venv/bin:$PATH\"\nEXPOSE 8000\nCMD [\"fastapi\", \"run\", \"main.py\", \"--port\", \"8000\"]",
+     "run": false,
+     "say": "`slim` means a small version of the Python image. Line 2 borrows the uv tool from its own official image. `UV_NO_DEV=1` leaves out test tools such as pytest. `--locked` stops the build if `uv.lock` is out of date. The app needs the `fastapi[standard]` package for the `fastapi` command.",
+     "lang": "dockerfile"
+    },
+    {
+     "title": ".dockerignore",
+     "src": ".venv\n.env\n.git\n__pycache__",
+     "run": false,
+     "say": "Your local `.venv` was made for your computer, so it must not go in. `.env` holds secrets, so it must never go in.",
+     "lang": "text"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Word",
+     "What it does",
+     "When it runs"
+    ],
+    "rows": [
+     [
+      "FROM",
+      "picks the starting image",
+      "build"
+     ],
+     [
+      "COPY",
+      "brings files in",
+      "build"
+     ],
+     [
+      "RUN",
+      "runs a setup command",
+      "build"
+     ],
+     [
+      "CMD",
+      "starts the app",
+      "each container start"
+     ]
+    ]
+   }
+  },
+  {
+   "h": "Build it, run it, build it faster",
+   "plain": "Two commands do most of the work. `docker build` makes the image. `docker run` starts a container from it.\n\nA container has its own private network. So you must open a door with `-p`, short for publish. `-p 8000:8000` joins door 8000 on your computer to door 8000 in the container. These doors are called **ports**.\n\nDocker saves the result of each step as a **layer**. If nothing changed, it reuses the saved layer. But when one step changes, Docker redoes that step and every step after it. So put slow steps that rarely change near the top.",
+   "like": "It is like a sandwich. To change the butter, you must take off everything you added after it. So add the thing you change most often last.",
+   "code": [
+    {
+     "title": "The daily commands",
+     "src": "docker build -t chai-api .          # make the image, name it\ndocker run --rm -p 8000:8000 --env-file .env chai-api\n\n# In a second terminal\ndocker ps                           # what is running?\ndocker logs CONTAINER_ID            # what did it print?\ndocker stop CONTAINER_ID            # stop it politely",
+     "run": false,
+     "say": "`-t` gives the image a name, and the dot means \"use this folder\". `--env-file` hands your settings to the container when it starts. Replace `CONTAINER_ID` with the id that `docker ps` shows.",
+     "lang": "bash"
+    }
+   ],
+   "diagram": {
+    "title": "You changed one line of code",
+    "caption": "Everything before the change is reused, everything after it is done again.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "FROM python",
+      "k": "store",
+      "s": "reused"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "COPY lock file",
+      "k": "store",
+      "s": "reused"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "RUN uv sync",
+      "k": "store",
+      "s": "reused, saves minutes"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "COPY code",
+      "k": "step",
+      "s": "changed: do again"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Later steps",
+      "k": "step",
+      "s": "do again too"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     }
+    ]
+   },
+   "trap": {
+    "bad": "COPY . .\nRUN uv sync --locked",
+    "good": "COPY pyproject.toml uv.lock ./\nRUN uv sync --locked --no-install-project\nCOPY . .",
+    "why": "In the first version, any small code change makes Docker install every package again. Copy the package list first and the slow step is reused."
+   }
+  },
+  {
+   "h": "Settings live outside the image",
+   "plain": "The same image should run on your laptop, in tests and on the live server. Only the settings differ: which database, which key, how much to log.\n\nSo you pass settings in from outside, as **environment variables**. These are named text values that the system gives a program when it starts. In Python you read them from `os.environ`.\n\nCheck them once, at startup. If a needed setting is missing, stop at once with a clear message. That is much kinder than a strange crash at lunch time.",
+   "like": "The same tea machine works in every branch. You do not weld the address of the milk supplier into it. You stick a note on the front, and each branch has its own note.",
+   "code": [
+    {
+     "title": "Read a setting or stop early",
+     "src": "import os\n\ndef get_setting(name, default=None):\n    value = os.environ.get(name, default)\n    if value is None:\n        raise RuntimeError(f\"Missing setting: {name}\")\n    return value\n\n# Normally Docker or the host sets this for you\nos.environ[\"SHOP_NAME\"] = \"Chai Corner\"\n\nprint(get_setting(\"SHOP_NAME\"))\nprint(get_setting(\"LOG_LEVEL_NAME\", \"INFO\"))\ntry:\n    get_setting(\"CHAI_DATABASE_URL\")\nexcept RuntimeError as error:\n    print(\"Stop:\", error)",
+     "run": true,
+     "say": "The first setting exists. The second is missing but has a safe default. The third is missing and has no default, so the program stops with a clear reason.",
+     "lang": "python",
+     "out": "Chai Corner\nINFO\nStop: Missing setting: CHAI_DATABASE_URL"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Where it runs",
+     "Where settings come from"
+    ],
+    "rows": [
+     [
+      "Your laptop",
+      ".env file, never in Git"
+     ],
+     [
+      "GitHub Actions",
+      "repository Secrets"
+     ],
+     [
+      "Live server",
+      "the host's secrets page"
+     ]
+    ]
+   },
+   "points": [
+    "Every environment variable is text. Turn `\"8000\"` into a number yourself.",
+    "Do not put a secret in the Dockerfile. Anyone who has the image can read it."
+   ],
+   "trap": {
+    "bad": "ENV API_KEY=my-real-key",
+    "good": "docker run --env-file .env chai-api",
+    "why": "A value written with `ENV` is stored inside the image for good. A value passed at start is not."
+   }
+  },
+  {
+   "h": "Compose: app and database together",
+   "plain": "Meera's app also needs PostgreSQL. You could start two containers by hand and connect them. You would forget a step by next week.\n\n**Docker Compose** lets you describe all the containers in one file, `compose.yaml`. Then one command starts everything.\n\nEach part is called a **service**. Services find each other by name, so the app reaches the database at the address `db`. A **volume** is storage that lives outside the container. It keeps the orders safe when the database container is replaced.",
+   "like": "Compose is the opening checklist for the whole stall: light the stove, fill the water tank, and only then open the counter.",
+   "code": [
+    {
+     "title": "compose.yaml",
+     "src": "services:\n  web:\n    build: .\n    ports:\n      - \"8000:8000\"\n    environment:\n      DATABASE_URL: postgresql://chai:${DB_PASSWORD}@db:5432/chai\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:18\n    environment:\n      POSTGRES_USER: chai\n      POSTGRES_PASSWORD: ${DB_PASSWORD}\n      POSTGRES_DB: chai\n    volumes:\n      - dbdata:/var/lib/postgresql\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U chai -d chai\"]\n      interval: 10s\n      retries: 5\nvolumes:\n  dbdata:",
+     "run": false,
+     "say": "Compose reads `DB_PASSWORD` from your `.env` file. The `healthcheck` asks the database \"are you ready?\" every 10 seconds. The app starts only after the answer is yes.",
+     "lang": "yaml"
+    },
+    {
+     "title": "Start and stop everything",
+     "src": "docker compose up --build    # build and start both\ndocker compose logs web      # read the app's messages\ndocker compose down          # stop, but keep the data",
+     "run": false,
+     "say": "Run these in the folder with `compose.yaml`. Careful: `docker compose down -v` also deletes the volume, so the data is lost.",
+     "lang": "bash"
+    }
+   ],
+   "diagram": {
+    "title": "Two services, one volume",
+    "caption": "The app talks to the database by its service name.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "b",
+      "c": 0,
+      "r": 0,
+      "t": "Browser",
+      "k": "start",
+      "s": "localhost:8000"
+     },
+     {
+      "id": "w",
+      "c": 0,
+      "r": 1,
+      "t": "web",
+      "k": "step",
+      "s": "your FastAPI app"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "db",
+      "k": "step",
+      "s": "PostgreSQL"
+     },
+     {
+      "id": "v",
+      "c": 0,
+      "r": 3,
+      "t": "dbdata volume",
+      "k": "store",
+      "s": "survives a restart"
+     }
+    ],
+    "edges": [
+     {
+      "f": "b",
+      "t": "w",
+      "l": "port 8000"
+     },
+     {
+      "f": "w",
+      "t": "d",
+      "l": "name: db"
+     },
+     {
+      "f": "d",
+      "t": "v",
+      "l": "saves to"
+     }
+    ]
+   },
+   "points": [
+    "Use only letters and digits in this password. A sign such as `@` would break the database address."
+   ],
+   "trap": {
+    "bad": "postgresql://chai:pw@localhost:5432/chai",
+    "good": "postgresql://chai:pw@db:5432/chai",
+    "why": "Inside a container, `localhost` means that same container. The database lives in another one, so use its service name."
+   }
+  },
+  {
+   "h": "CI: a robot that checks every change",
+   "plain": "You wrote tests in the testing unit. But people forget to run them. **CI** means continuous integration: a computer runs the checks each time someone pushes code.\n\n**GitHub Actions** is GitHub's tool for this. You add a file inside `.github/workflows/`. GitHub starts a clean machine, gets your code, installs the packages and runs your commands. If any command fails, the change gets a red cross.\n\n**CD**, continuous delivery, is the next step. When the checks pass, the new version is made ready to go live. In some teams it goes live by itself.",
+   "like": "It is like a careful helper who tastes the first cup from every new batch. If it tastes wrong, the batch does not reach the customers.",
+   "code": [
+    {
+     "title": ".github/workflows/tests.yml",
+     "src": "name: tests\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n      - uses: astral-sh/setup-uv@v10.4.2\n      - run: uv sync --locked\n      - run: uv run ruff check .\n      - run: uv run pytest",
+     "run": false,
+     "say": "`on` says when to run: on a push to `main` and on every pull request. `uses` borrows a ready-made step. `run` types a command. Version numbers move on, so copy the current ones from each tool's page.",
+     "lang": "yaml"
+    }
+   ],
+   "diagram": {
+    "title": "What happens after you push",
+    "caption": "A failed check sends you back before customers see the bug.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "p",
+      "c": 0,
+      "r": 0,
+      "t": "Push code",
+      "k": "start"
+     },
+     {
+      "id": "m",
+      "c": 0,
+      "r": 1,
+      "t": "Clean machine",
+      "k": "step",
+      "s": "GitHub starts it"
+     },
+     {
+      "id": "i",
+      "c": 0,
+      "r": 2,
+      "t": "Install packages",
+      "k": "step",
+      "s": "uv sync"
+     },
+     {
+      "id": "t",
+      "c": 0,
+      "r": 3,
+      "t": "Lint and test",
+      "k": "step",
+      "s": "ruff, pytest"
+     },
+     {
+      "id": "q",
+      "c": 0,
+      "r": 4,
+      "t": "All passed?",
+      "k": "decision"
+     },
+     {
+      "id": "g",
+      "c": 0,
+      "r": 5,
+      "t": "Safe to merge",
+      "k": "out"
+     },
+     {
+      "id": "x",
+      "c": 1,
+      "r": 4,
+      "t": "Fix the code",
+      "k": "note"
+     }
+    ],
+    "edges": [
+     {
+      "f": "p",
+      "t": "m"
+     },
+     {
+      "f": "m",
+      "t": "i"
+     },
+     {
+      "f": "i",
+      "t": "t"
+     },
+     {
+      "f": "t",
+      "t": "q"
+     },
+     {
+      "f": "q",
+      "t": "g",
+      "l": "yes"
+     },
+     {
+      "f": "q",
+      "t": "x",
+      "l": "no"
+     },
+     {
+      "f": "x",
+      "t": "p",
+      "l": "try again",
+      "back": true
+     }
+    ]
+   },
+   "points": [
+    "Need a key in CI? Save it under repository Settings, Secrets. Never write it in the file.",
+    "Set `main` so that nobody can merge until the checks pass."
+   ]
+  },
+  {
+   "h": "Health checks and logs",
+   "plain": "Once the app is live, you cannot watch its screen. You need two things.\n\nA **health check** is a tiny web address, often `/health`. The host calls it every few seconds. If the answer is not \"ok\", the host can restart the app or stop sending people to it.\n\n**Logs** are short lines the app writes about what it is doing. In a container, write them to the normal output, not to a file. Docker and the host collect that output for you. Good logs say what happened and to which order.",
+   "like": "The health check is a neighbour who shouts \"are you open?\" and waits for \"yes\". The logs are the notebook by the till, where you can see what went wrong at 3 pm.",
+   "code": [
+    {
+     "title": "A health address in FastAPI",
+     "src": "from fastapi import FastAPI\n\napp = FastAPI()\n\n@app.get(\"/health\")\ndef health():\n    return {\"status\": \"ok\"}",
+     "run": false,
+     "say": "Open `/health` in a browser and you see this answer with status code 200. A bigger app also checks the database here and answers 503 when it is down.",
+     "lang": "python",
+     "out": "{\"status\":\"ok\"}"
+    },
+    {
+     "title": "Useful log lines",
+     "src": "import logging\nimport sys\n\nlogging.basicConfig(\n    stream=sys.stdout,\n    level=logging.INFO,\n    format=\"%(levelname)s %(message)s\",\n)\nlog = logging.getLogger(\"chai\")\n\nlog.debug(\"looked at the menu\")\nlog.info(\"order saved id=%s total=%s\", 41, 55)\nlog.error(\"payment service gave no answer id=%s\", 42)",
+     "run": true,
+     "say": "The level is INFO, so the DEBUG line is left out. The order id lets you search for one order later. A real format would also add the time.",
+     "lang": "python",
+     "out": "INFO order saved id=41 total=55\nERROR payment service gave no answer id=42"
+    }
+   ],
+   "points": [
+    "Never log passwords, API keys or card numbers.",
+    "In FastAPI, a plain error in your code becomes a 500 answer, and the traceback goes to the logs."
+   ],
+   "trap": {
+    "bad": "logging.basicConfig(filename=\"app.log\")",
+    "good": "logging.basicConfig(stream=sys.stdout)",
+    "why": "A file inside a container disappears with the container. The normal output is collected by Docker and the host."
+   }
+  },
+  {
+   "h": "Choose where it goes live",
+   "plain": "To **deploy** means to put your app on a computer that is always on, so others can use it. That computer is called the host.\n\nFor a first project, pick a platform that takes your GitHub repository or your image and does the rest. It gives you a web address with a safe `https` lock. Later, a company may use a cloud container service or its own servers.\n\nImages travel through a **registry**, which is an online shelf for images. Give each image a version number. If the new one breaks, start the old one again. That is called a **rollback**.",
+   "like": "Opening a new stall: you can rent a ready counter in a food court, or buy a plot and build everything. Start in the food court.",
+   "table": {
+    "cols": [
+     "Option",
+     "You look after",
+     "Good for"
+    ],
+    "rows": [
+     [
+      "Platform: Render, Railway, Fly.io",
+      "code and settings",
+      "first projects, small teams"
+     ],
+     [
+      "Cloud containers: Cloud Run, ECS",
+      "image and cloud setup",
+      "company apps"
+     ],
+     [
+      "Your own server (VPS)",
+      "everything, also updates",
+      "learning, fixed cost"
+     ],
+     [
+      "Kubernetes",
+      "many containers",
+      "large teams, later"
+     ]
+    ]
+   },
+   "diagram": {
+    "title": "A safe release",
+    "caption": "The old version stays until the new one proves it is healthy.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Tests passed",
+      "k": "start"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Build image 1.4",
+      "k": "step"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Registry",
+      "k": "store",
+      "s": "shelf for images"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Host starts 1.4",
+      "k": "step"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "/health is ok?",
+      "k": "decision"
+     },
+     {
+      "id": "f",
+      "c": 0,
+      "r": 5,
+      "t": "Send users to 1.4",
+      "k": "out"
+     },
+     {
+      "id": "g",
+      "c": 1,
+      "r": 4,
+      "t": "Keep 1.3 running",
+      "k": "note",
+      "s": "rollback"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "push"
+     },
+     {
+      "f": "c",
+      "t": "d",
+      "l": "pull"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     },
+     {
+      "f": "e",
+      "t": "f",
+      "l": "yes"
+     },
+     {
+      "f": "e",
+      "t": "g",
+      "l": "no"
+     }
+    ]
+   },
+   "points": [
+    "Free plans and prices change often. Check the host's pricing page before you choose.",
+    "Free plans may put your app to sleep, so the first visit is slow.",
+    "Most cloud servers use the amd64 chip type. On an Apple chip Mac, build with `--platform linux/amd64`.",
+    "Before going live: secrets set, tests green, `/health` works, database backup on, logs visible."
+   ]
+  }
+ ],
+ "notes": [
+  {
+   "title": "Docker in one page",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Image vs container"
+    },
+    {
+     "t": "dia",
+     "d": {
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "Dockerfile",
+        "k": "start",
+        "s": "steps"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "Image",
+        "k": "store",
+        "s": "read-only"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "Container",
+        "k": "out",
+        "s": "running"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b",
+        "l": "build"
+       },
+       {
+        "f": "b",
+        "t": "c",
+        "l": "run"
+       }
+      ]
+     }
+    },
+    {
+     "t": "trick",
+     "x": "Image = sealed tiffin. Container = the meal"
+    },
+    {
+     "t": "h",
+     "x": "Dockerfile words"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "Word",
+      "Job"
+     ],
+     "rows": [
+      [
+       "FROM",
+       "starting image"
+      ],
+      [
+       "COPY",
+       "files in"
+      ],
+      [
+       "RUN",
+       "setup (at build)"
+      ],
+      [
+       "CMD",
+       "start app (at run)"
+      ]
+     ]
+    },
+    {
+     "t": "box",
+     "x": "Rarely changes -> TOP. Your code -> ==LAST=="
+    },
+    {
+     "t": "h",
+     "x": "Commands"
+    },
+    {
+     "t": "code",
+     "x": "docker build -t chai-api .\ndocker run -p 8000:8000 chai-api\ndocker ps      # running?\ndocker logs ID # messages\ndocker compose up --build"
+    },
+    {
+     "t": "li",
+     "x": [
+      "-p mine:container",
+      "no .env in the image! use .dockerignore"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Going live",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Settings"
+    },
+    {
+     "t": "p",
+     "x": "same image everywhere, ==settings from outside=="
+    },
+    {
+     "t": "li",
+     "x": [
+      "laptop -> .env",
+      "CI -> GitHub Secrets",
+      "live -> host's secrets page"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Compose"
+    },
+    {
+     "t": "li",
+     "x": [
+      "one file, many services",
+      "reach the DB by __name__: db, not localhost",
+      "volume = data that stays"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "CI order"
+    },
+    {
+     "t": "num",
+     "x": [
+      "push",
+      "clean machine + uv sync",
+      "ruff + pytest",
+      "green -> merge. red -> fix"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "After launch"
+    },
+    {
+     "t": "li",
+     "x": [
+      "/health -> 200 ok, 503 = not ready",
+      "logs -> stdout, with an order id",
+      "never log keys or passwords"
+     ]
+    },
+    {
+     "t": "box",
+     "x": "New version sick? -> ==rollback== to the old image"
+    },
+    {
+     "t": "trick",
+     "x": "STEP: Secrets, Tests, Endpoint /health, Plan B"
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Check the settings at startup",
+   "level": "easy",
+   "task": "Write `load_settings(env)`. `env` is a dict of text values, like `os.environ`. Return a dict with three keys. `database_url` is the text from `DATABASE_URL`. `port` is a whole number from `PORT`, or 8000 if it is missing. `debug` is `True` only when `DEBUG` is the word true, in small or capital letters. If `DATABASE_URL` is missing or empty, raise a `ValueError` whose message names it.",
+   "starter": "def load_settings(env):\n    # TODO: read the three settings, check the first one\n    return {\"database_url\": env[\"DATABASE_URL\"], \"port\": env.get(\"PORT\"), \"debug\": env.get(\"DEBUG\")}\n",
+   "hint": "Everything in `env` is text. Which of the three values must become another type, and how does `bool(\"false\")` behave?",
+   "solution": "def load_settings(env):\n    database_url = env.get(\"DATABASE_URL\", \"\")\n    if not database_url:\n        raise ValueError(\"Missing setting: DATABASE_URL\")\n    return {\n        \"database_url\": database_url,\n        \"port\": int(env.get(\"PORT\", \"8000\")),\n        \"debug\": env.get(\"DEBUG\", \"\").lower() == \"true\",\n    }\n",
+   "tests": "s = load_settings({\"DATABASE_URL\": \"postgresql://db/chai\"})\nassert s[\"database_url\"] == \"postgresql://db/chai\", \"database_url should be the DATABASE_URL text\"\nassert s[\"port\"] == 8000, \"port should be the number 8000 when PORT is missing\"\nassert s[\"debug\"] is False, \"debug should be False when DEBUG is missing\"\ns = load_settings({\"DATABASE_URL\": \"x\", \"PORT\": \"9000\", \"DEBUG\": \"True\"})\nassert s[\"port\"] == 9000, \"port should be a whole number, not text\"\nassert s[\"debug\"] is True, \"DEBUG='True' should give True\"\nassert load_settings({\"DATABASE_URL\": \"x\", \"DEBUG\": \"false\"})[\"debug\"] is False, \"DEBUG='false' should give False\"\nfor env in ({}, {\"DATABASE_URL\": \"\"}):\n    try:\n        load_settings(env)\n    except ValueError as error:\n        assert \"DATABASE_URL\" in str(error), \"the message should name DATABASE_URL\"\n    else:\n        assert False, \"a missing or empty DATABASE_URL should raise ValueError\"\n"
+  },
+  {
+   "title": "Build the health report",
+   "level": "medium",
+   "task": "Write `health_report(checks)`. `checks` is a dict: a name, and a function that returns `True` when that part is well. A function may also crash. Return two things: a status code and a dict. The dict has `status` (`\"ok\"` or `\"fail\"`) and `checks`, which gives `\"ok\"` or `\"fail\"` for each name. The code is 200 when all parts are ok, or else 503. One crash must not stop the other checks.",
+   "starter": "def health_report(checks):\n    # TODO: run every check, even if one crashes\n    return 200, {\"status\": \"ok\", \"checks\": {}}\n",
+   "hint": "Put the `try` inside the loop, not around it. Decide the overall status only after the loop ends.",
+   "solution": "def health_report(checks):\n    results = {}\n    for name, check in checks.items():\n        try:\n            healthy = check()\n        except Exception:\n            healthy = False\n        results[name] = \"ok\" if healthy else \"fail\"\n    if \"fail\" in results.values():\n        return 503, {\"status\": \"fail\", \"checks\": results}\n    return 200, {\"status\": \"ok\", \"checks\": results}\n",
+   "tests": "def good():\n    return True\ndef bad():\n    return False\ndef crash():\n    raise ConnectionError(\"no database\")\ncode, body = health_report({\"database\": good, \"disk\": good})\nassert code == 200, \"all parts are ok, so the code should be 200\"\nassert body == {\"status\": \"ok\", \"checks\": {\"database\": \"ok\", \"disk\": \"ok\"}}, \"the body should list both parts as ok\"\ncode, body = health_report({\"database\": crash, \"disk\": good})\nassert code == 503, \"a crash means the app is not healthy: 503\"\nassert body[\"checks\"] == {\"database\": \"fail\", \"disk\": \"ok\"}, \"the disk check should still run after the crash\"\nassert health_report({\"disk\": bad})[1][\"status\"] == \"fail\", \"a check that returns False should give status fail\"\n"
+  },
+  {
+   "title": "Which layers are built again?",
+   "level": "stretch",
+   "task": "Write `layers_to_rebuild(old, new)`. Each is a list of pairs: a Dockerfile step and a fingerprint of its files, such as `(\"COPY . .\", \"a1\")`. Return the list of steps from `new` that Docker must build again. A step is reused only if the same pair stands at the same place in `old`, and every step before it was reused too.",
+   "starter": "def layers_to_rebuild(old, new):\n    # TODO: find the first difference, then think about what follows it\n    return [step for step, mark in new]\n",
+   "hint": "Walk through `new` with its position. You are looking for one special position. Also ask: what if `old` is shorter than `new`?",
+   "solution": "def layers_to_rebuild(old, new):\n    for position, layer in enumerate(new):\n        if position >= len(old) or old[position] != layer:\n            return [step for step, mark in new[position:]]\n    return []\n",
+   "tests": "old = [(\"FROM python\", \"p1\"), (\"COPY uv.lock\", \"k1\"), (\"RUN uv sync\", \"-\"), (\"COPY . .\", \"a1\")]\nassert layers_to_rebuild(old, old) == [], \"nothing changed, so nothing is built again\"\nnew = old[:3] + [(\"COPY . .\", \"a2\")]\nassert layers_to_rebuild(old, new) == [\"COPY . .\"], \"only the code changed, so only the last step runs\"\nnew = [old[0], (\"COPY uv.lock\", \"k2\"), old[2], old[3]]\nassert layers_to_rebuild(old, new) == [\"COPY uv.lock\", \"RUN uv sync\", \"COPY . .\"], \"every step after the first change must run again\"\nassert layers_to_rebuild([], old) == [\"FROM python\", \"COPY uv.lock\", \"RUN uv sync\", \"COPY . .\"], \"the first build has nothing to reuse\"\nnew = old + [(\"USER appuser\", \"-\")]\nassert layers_to_rebuild(old, new) == [\"USER appuser\"], \"a new step at the end is the only one to build\"\n"
+  }
+ ],
+ "project": {
+  "title": "Put Chai Corner online",
+  "brief": "Take the FastAPI app from the API unit and make it ready for real customers. At the end, a friend can open it on their own phone.",
+  "steps": [
+   "Add a `/health` address and read `DATABASE_URL` from the environment.",
+   "Write the `Dockerfile` and `.dockerignore`. Build the image and open the app on your computer.",
+   "Write `compose.yaml` with the app and PostgreSQL. Start both with one command.",
+   "Add the GitHub Actions file. Open a pull request with a test that fails, see the red cross, then fix it.",
+   "Deploy to a platform of your choice and set the secrets on its settings page.",
+   "Read the live logs while a friend places a test order."
+  ],
+  "done": [
+   "`docker compose up --build` starts everything on a fresh clone, once `.env` is filled in.",
+   "The live `/health` address answers with status ok over `https`.",
+   "No secret is in Git, in the Dockerfile or in the image.",
+   "You can explain how to go back to the previous version."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "What is a container?",
+   "o": [
+    "A text file with build steps",
+    "A running copy of an image",
+    "A place to store passwords",
+    "A backup of your database"
+   ],
+   "a": 1,
+   "why": "The image is the packed app, and a container is that image running."
+  },
+  {
+   "q": "You change only `main.py`. Why is `COPY pyproject.toml uv.lock ./` placed before `COPY . .`?",
+   "o": [
+    "Docker needs files in alphabetical order",
+    "It makes the app start on port 8000",
+    "It hides the lock file from users",
+    "So the slow package install can be reused"
+   ],
+   "a": 3,
+   "why": "Docker redoes the changed step and all later ones, so the earlier install step stays saved."
+  },
+  {
+   "q": "In Compose, the services are named `web` and `db`. Which address does `web` use to reach the database?",
+   "o": [
+    "`db`",
+    "`localhost`",
+    "`web`",
+    "`postgres.com`"
+   ],
+   "a": 0,
+   "why": "Compose services find each other by service name, and `localhost` would mean the web container itself."
+  },
+  {
+   "q": "Where should the live server's API key be kept?",
+   "o": [
+    "In the Dockerfile with ENV",
+    "In a comment in the code",
+    "In the host's secret settings",
+    "In the README file"
+   ],
+   "a": 2,
+   "why": "A secret given from outside is not stored in the image or in Git."
+  },
+  {
+   "q": "In GitHub Actions, `uv run pytest` fails. What happens?",
+   "o": [
+    "The job fails and shows a red cross",
+    "GitHub fixes the test for you",
+    "The tests are skipped next time",
+    "Your repository is deleted"
+   ],
+   "a": 0,
+   "why": "A step whose command fails makes the job fail, so the problem is seen before merging."
+  },
+  {
+   "q": "Why write logs to the normal output and not to a file in the container?",
+   "o": [
+    "Files are not allowed in containers",
+    "Python cannot write to files in Docker",
+    "Docker and the host collect the output, and the file is lost with the container",
+    "The normal output is always secret"
+   ],
+   "a": 2,
+   "why": "Files written only inside a container disappear when it is removed."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is the difference between a Docker image and a container?",
+   "a": "An image is a read-only package with the code, Python and all the libraries. A container is a running copy of that image. I can start many containers from one image. Anything I want to keep, such as database files, goes in a volume outside the container."
+  },
+  {
+   "q": "How would you make a Docker build faster and the image smaller?",
+   "a": "I order the steps so that the things that rarely change come first. That means I copy the lock file and install packages before I copy the code. I start from a slim base image and use a dockerignore file. I also leave out development tools such as pytest."
+  },
+  {
+   "q": "How do you handle secrets in a containerised app?",
+   "a": "I never put them in the code, the Dockerfile or Git. The app reads environment variables at startup and stops with a clear message if one is missing. Locally I use a dot env file that Git ignores. In production the values come from the host's secret store."
+  },
+  {
+   "q": "A new release breaks the live app. What do you do?",
+   "a": "First I roll back to the previous image so users can work again. Then I read the logs and the health check history to find the cause. I write a test that shows the bug, fix it, and let CI check the change. After that I release again and watch the logs."
+  }
+ ],
+ "recall": [
+  "Image = packed and read-only. Container = running copy.",
+  "Put steps that rarely change at the top of the Dockerfile.",
+  "`-p 8000:8000` joins a port on your computer to one in the container.",
+  "In Compose, reach another service by its name, not `localhost`.",
+  "CI runs lint and tests on a clean machine for every change.",
+  "Logs go to the normal output. `/health` says if the app is well."
+ ],
+ "ai": {
+  "prompt": "I am learning Docker and GitHub Actions for a small FastAPI app that uses uv. I know Python, Git and pytest. Act as a patient senior developer. Ask me to write my own Dockerfile one step at a time. After each step, ask me why I put it in that place. If I make a mistake, do not show the fixed file. Give me one hint about layers, secrets or ports, and let me try again. At the end, ask me three questions about what happens when I change one line of code.",
+  "check": "Build the file yourself, because AI tools often suggest old version numbers. Check image tags and action versions on the official pages, and make sure no secret ended up in the Dockerfile."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Docker, CI and going live",
+    "sub": "From your laptop to the world",
+    "say": [
+     {
+      "c": "Meera's app works on your laptop, but customers cannot reach your laptop."
+     },
+     {
+      "c": "Today you will pack it, check it, and put it online."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "Pack it like a tiffin",
+    "pairs": [
+     [
+      "Sealed tiffin box",
+      "Image"
+     ],
+     [
+      "Meal you serve",
+      "Container"
+     ],
+     [
+      "Packing steps",
+      "Dockerfile"
+     ]
+    ],
+    "say": [
+     {
+      "c": "An image is a sealed box with your app and everything it needs."
+     },
+     {
+      "c": "A container is a running copy of that image, like the meal you serve."
+     },
+     {
+      "c": "The packing steps are written in a file called a Dockerfile."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "The heart of a Dockerfile",
+    "src": "FROM python:3.14-slim\nWORKDIR /app\nCOPY pyproject.toml uv.lock ./\nRUN uv sync --locked\nCOPY . .\nCMD [\"fastapi\", \"run\", \"main.py\"]",
+    "hl": [
+     [
+      1
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      5
+     ],
+     [
+      6
+     ]
+    ],
+    "say": [
+     {
+      "c": "First, start from a small image that already has Python."
+     },
+     {
+      "c": "Next, copy the package list and install the packages with uv.",
+      "v": "Next, copy the package list and install the packages with U V."
+     },
+     {
+      "c": "Copy your own code last, because it changes most often."
+     },
+     {
+      "c": "The final line says how to start the app."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "Settings stay outside",
+    "boxes": [
+     {
+      "name": "DATABASE_URL",
+      "value": "where data lives"
+     },
+     {
+      "name": "API_KEY",
+      "value": "a secret"
+     },
+     {
+      "name": "LOG_LEVEL",
+      "value": "INFO"
+     }
+    ],
+    "say": [
+     {
+      "c": "The same image runs everywhere, so the settings must come from outside."
+     },
+     {
+      "c": "Keys and passwords are secrets, so never pack them inside the image."
+     },
+     {
+      "c": "Python reads each setting as text when the app starts."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "A robot checks every change",
+    "nodes": [
+     {
+      "t": "Push code",
+      "s": "to GitHub"
+     },
+     {
+      "t": "Clean machine",
+      "s": "starts by itself"
+     },
+     {
+      "t": "Run the tests",
+      "s": "ruff and pytest"
+     },
+     {
+      "t": "Green or red",
+      "s": "merge or fix"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "You push your code to GitHub, just as before."
+     },
+     {
+      "c": "GitHub Actions starts a clean machine and installs your packages."
+     },
+     {
+      "c": "It runs the same tests, and it never forgets."
+     },
+     {
+      "c": "Green means the change can go in, and red means fix it first."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "Is the live app well?",
+    "left": {
+     "h": "Health check",
+     "items": [
+      "Asks: are you ok?",
+      "Yes or no answer"
+     ]
+    },
+    "right": {
+     "h": "Logs",
+     "items": [
+      "What happened, and when",
+      "Find one order's story"
+     ]
+    },
+    "say": [
+     {
+      "c": "A health check is a small web address that answers, yes, I am fine."
+     },
+     {
+      "c": "Logs are short notes that tell you what happened when something breaks."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "Going live safely",
+    "items": [
+     "Start with a simple hosting platform",
+     "Give every image a version number",
+     "Keep the old version ready"
+    ],
+    "say": [
+     {
+      "c": "For a first project, choose a platform that runs your image for you."
+     },
+     {
+      "c": "Give each image a version number, so you know what is running."
+     },
+     {
+      "c": "If the new version is sick, go back to the old one. This is a rollback."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Image is packed, container is running",
+     "Settings and secrets come from outside",
+     "Check, release, watch, roll back"
+    ],
+    "say": [
+     {
+      "c": "An image is the packed app, and a container is that app running."
+     },
+     {
+      "c": "Settings and secrets always come from outside the image."
+     },
+     {
+      "c": "Let the robot check, release with care, and keep a way back."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Docker: Building best practices",
+   "u": "https://docs.docker.com/build/building/best-practices/"
+  },
+  {
+   "t": "uv: Using uv in Docker",
+   "u": "https://docs.astral.sh/uv/guides/integration/docker/"
+  },
+  {
+   "t": "GitHub Docs: Building and testing Python",
+   "u": "https://docs.github.com/en/actions/tutorials/build-and-test-code/python"
+  },
+  {
+   "t": "FastAPI in containers",
+   "u": "https://fastapi.tiangolo.com/deployment/docker/"
+  }
+ ]
+}

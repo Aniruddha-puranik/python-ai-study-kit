@@ -1,0 +1,1100 @@
+{
+ "n": 9,
+ "id": "pythonic",
+ "stage": 2,
+ "title": "Pythonic power tools",
+ "minutes": 80,
+ "idea": "Python has short, clear tools for loops, wrappers and clean-up, so you write less code and make fewer mistakes.",
+ "hook": "Chai Corner now has three branches, and Meera's code has grown. The same five-line loop appears in nine places. Every function starts with the same log line. Last month's sales file is so big that loading it freezes her old laptop. She needs tools that say more with less.",
+ "outcomes": [
+  "Turn a simple loop into a list, dict or set comprehension",
+  "Handle large data one item at a time with `yield`",
+  "Write a decorator that adds a feature to any function",
+  "Pick a ready-made tool from the standard library"
+ ],
+ "jobskill": "You will read comprehensions and decorators in almost every Python codebase, and web frameworks such as FastAPI and Flask are built on decorators.",
+ "topics": [
+  {
+   "h": "List comprehensions",
+   "plain": "You often build a new list from an old one. The long way takes three steps: make an empty list, loop, append. A **list comprehension** does the same job in one line.\n\nRead it from the middle. `for name in names` picks each item. `if` at the end keeps only some items. The part at the front says what goes into the new list.\n\nThe old list is not changed. You get a new one. Use a comprehension when the rule is short. If you cannot read it aloud in one breath, write a normal loop.",
+   "like": "Meera tips a basket of lemons on the table. For each lemon, if it is fresh, she squeezes it into the jug. One sentence, and the job is clear.",
+   "code": [
+    {
+     "title": "The long way and the short way",
+     "src": "prices = [10, 25, 40, 15]\n\n# The long way\ndoubled = []\nfor price in prices:\n    doubled.append(price * 2)\nprint(doubled)\n\n# The same thing as a comprehension\ndoubled = [price * 2 for price in prices]\nprint(doubled)\n\n# Keep only some items\ncheap = [price for price in prices if price < 20]\nprint(cheap)",
+     "out": "[20, 50, 80, 30]\n[20, 50, 80, 30]\n[10, 15]",
+     "run": true,
+     "say": "Both ways give the same list. The last one adds `if`, so only prices under 20 get in.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "How Python reads it",
+    "caption": "Python runs the for first and the front part last.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Take next price",
+      "k": "start",
+      "s": "for price in prices"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Keep it?",
+      "k": "decision",
+      "s": "if price < 20"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Make new value",
+      "k": "step",
+      "s": "the front part"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Add to new list",
+      "k": "store"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "yes"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "a",
+      "l": "next item",
+      "back": true
+     }
+    ]
+   },
+   "trap": {
+    "bad": "[print(p) for p in prices]",
+    "good": "for p in prices:\n    print(p)",
+    "why": "A comprehension is for building a list. If you only want an action, such as printing, use a plain loop."
+   }
+  },
+  {
+   "h": "Dict and set comprehensions",
+   "plain": "The same idea works for dicts and sets. Use curly brackets. If you write `key: value` at the front, you get a dict. If you write one value, you get a set, so repeats disappear.\n\nThis is a very common job: take data in one shape and turn it into another. For example, a list of orders becomes a dict you can look things up in.\n\nYou can also put `if` and `else` at the front, to choose between two values. That is different from the `if` at the end, which drops items.",
+   "like": "A dict comprehension is like printing a price board from a stock list. A set comprehension is like listing which customers came today, each name once.",
+   "code": [
+    {
+     "title": "Reshape data in one line",
+     "src": "menu = {\"chai\": 10, \"coffee\": 25, \"samosa\": 15}\n\n# New dict: every price goes up by 5\nnew_menu = {item: price + 5 for item, price in menu.items()}\nprint(new_menu)\n\n# Set: each customer once, even if typed in capitals\norders = [\"Asha\", \"ravi\", \"ASHA\", \"Ravi\", \"asha\"]\ncustomers = {name.lower() for name in orders}\nprint(len(customers))\n\n# if/else at the front chooses a value for every item\ntags = [\"cheap\" if p < 20 else \"costly\" for p in menu.values()]\nprint(tags)",
+     "out": "{'chai': 15, 'coffee': 30, 'samosa': 20}\n2\n['cheap', 'costly', 'cheap']",
+     "run": true,
+     "say": "`menu.items()` gives key and value pairs, as you saw in Unit 5. The set tidies each name with `lower()`, so only 2 are left. The last part keeps all three items and gives each a label.",
+     "lang": "python"
+    }
+   ],
+   "table": {
+    "cols": [
+     "You write",
+     "You get"
+    ],
+    "rows": [
+     [
+      "[x for x in data]",
+      "a list"
+     ],
+     [
+      "{x for x in data}",
+      "a set, no repeats"
+     ],
+     [
+      "{k: v for k, v in pairs}",
+      "a dict"
+     ],
+     [
+      "(x for x in data)",
+      "a generator, coming up in topic 4"
+     ]
+    ]
+   }
+  },
+  {
+   "h": "Functions as values, and lambda",
+   "plain": "In Python a function is a value, like a number or a string. You can store it in a variable. You can also hand it to another function. Leave off the brackets to pass the function itself. Add brackets to run it.\n\nYou met this in Unit 5 with `sorted(..., key=...)`. The **key function** gets one item and returns the thing to sort by.\n\nA **lambda** is a tiny function with no name. `lambda order: order[\"total\"]` means: take an order, give back its total. Use it for one short rule. For anything longer, use `def` and a good name.",
+   "like": "Giving someone a recipe card is not the same as cooking the dish. `make_tea` is the card. `make_tea()` is the cooking.",
+   "code": [
+    {
+     "title": "Pass a rule to sorted, max and map",
+     "src": "orders = [\n    {\"name\": \"Asha\", \"total\": 45},\n    {\"name\": \"Ravi\", \"total\": 20},\n    {\"name\": \"Kabir\", \"total\": 90},\n]\n\nby_total = sorted(orders, key=lambda order: order[\"total\"])\nprint([order[\"name\"] for order in by_total])\n\nbiggest = max(orders, key=lambda order: order[\"total\"])\nprint(biggest[\"name\"])\n\n# map runs a function on every item\nwords = [\"10\", \"25\", \"40\"]\nprint(list(map(int, words)))\nprint([int(word) for word in words])  # same result",
+     "out": "['Ravi', 'Asha', 'Kabir']\nKabir\n[10, 25, 40]\n[10, 25, 40]",
+     "run": true,
+     "say": "`sorted` and `max` call your lambda once for each order. `map(int, words)` passes the function `int` itself, with no brackets.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "`map` gives values one at a time, so wrap it in `list()` to see them all.",
+    "Many Python teams prefer a comprehension to `map` with a lambda. Both are correct."
+   ],
+   "trap": {
+    "bad": "sorted(names, key=len())",
+    "good": "sorted(names, key=len)",
+    "why": "`len()` tries to run the function now, with nothing in it, and crashes. Pass the name only."
+   }
+  },
+  {
+   "h": "Generators and yield",
+   "plain": "A list holds every item in memory at once. That is a problem when a file has ten million lines. A **generator** makes one value, hands it over, then waits.\n\nTo write one, use `yield` in a function where you would use `return`. `return` ends the function. `yield` only pauses it. When the loop asks for the next value, the function carries on from the same spot.\n\nCalling a generator function runs none of its code yet. The code starts when something asks for a value: a `for` loop, `sum()`, `list()` or `next()`.",
+   "like": "A list is cooking 500 dosas before the shop opens. A generator is a cook who makes one dosa each time a customer asks.",
+   "code": [
+    {
+     "title": "Watch it pause and carry on",
+     "src": "def make_cups(count):\n    for number in range(1, count + 1):\n        print(\"making\", number)\n        yield f\"cup {number}\"\n\ncups = make_cups(3)      # nothing is made yet\nprint(\"shop is open\")\nprint(next(cups))        # ask for one\nfor cup in cups:         # the loop asks for the rest\n    print(\"served\", cup)",
+     "out": "shop is open\nmaking 1\ncup 1\nmaking 2\nserved cup 2\nmaking 3\nserved cup 3",
+     "run": true,
+     "say": "`shop is open` prints first, because calling `make_cups(3)` runs nothing. Each request makes exactly one cup.",
+     "lang": "python"
+    },
+    {
+     "title": "Big totals, tiny memory",
+     "src": "import sys\n\nas_list = [n * n for n in range(100_000)]\nas_generator = (n * n for n in range(100_000))\n\nprint(sys.getsizeof(as_list) > 100_000)       # bytes\nprint(sys.getsizeof(as_generator) < 1_000)\nprint(sum(as_generator))\nprint(sum(as_generator))   # already used up",
+     "out": "True\nTrue\n333328333350000\n0",
+     "run": true,
+     "say": "Round brackets make a **generator expression**. It stays tiny because it holds one value at a time. The second `sum` is 0, because a generator works only once.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "What yield does",
+    "caption": "The function pauses at yield and remembers its place.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Loop asks",
+      "k": "start",
+      "s": "next value please"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Function runs",
+      "k": "step",
+      "s": "up to yield"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Hand over value",
+      "k": "out"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "Pause",
+      "k": "store",
+      "s": "remembers its place"
+     },
+     {
+      "id": "e",
+      "c": 1,
+      "r": 2,
+      "t": "No more yields",
+      "k": "note",
+      "s": "the loop ends"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "yield"
+     },
+     {
+      "f": "b",
+      "t": "e",
+      "l": "finished"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "a",
+      "l": "ask again",
+      "back": true
+     }
+    ]
+   },
+   "trap": {
+    "bad": "gen = (x for x in data)\nprint(list(gen))\nprint(list(gen))  # []",
+    "good": "items = list(gen)  # once, then reuse",
+    "why": "A generator can be read once. If you need the values twice, save them in a list."
+   }
+  },
+  {
+   "h": "Decorators: wrap a function",
+   "plain": "Suppose you want a log line each time certain functions run. You could paste the same line into all of them. A **decorator** lets you write it once.\n\nA decorator is a function that takes a function and returns a new one. The new one is usually called `wrapper`. It does something extra, then calls the original.\n\nWriting `@log_call` above a function is short for `make_tea = log_call(make_tea)`. The wrapper takes `*args, **kwargs` so it works with any arguments. `@wraps(func)` keeps the original name, which helps when you debug.\n\nYou will see decorators everywhere: `@property`, `@dataclass`, and web routes in FastAPI.",
+   "like": "Gift wrapping adds paper and a ribbon. The gift inside is still the same gift, and the shop can wrap any gift the same way.",
+   "code": [
+    {
+     "title": "Write a decorator",
+     "src": "from functools import wraps\n\ndef log_call(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        print(\"start\", func.__name__)\n        result = func(*args, **kwargs)\n        print(\"done\", func.__name__)\n        return result\n    return wrapper\n\n@log_call\ndef make_tea(cups, ginger=False):\n    kind = \"ginger tea\" if ginger else \"tea\"\n    return f\"{cups} x {kind}\"\n\nprint(make_tea(2, ginger=True))\nprint(make_tea.__name__)",
+     "out": "start make_tea\ndone make_tea\n2 x ginger tea\nmake_tea",
+     "run": true,
+     "say": "`log_call` runs once, when Python reads the `@` line. `wrapper` runs every time you call `make_tea`. It must return the result, or the caller gets `None`.",
+     "lang": "python"
+    }
+   ],
+   "diagram": {
+    "title": "A call goes through the wrapper",
+    "caption": "Your function still runs in the middle, unchanged.",
+    "cols": 1,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "make_tea(2)",
+      "k": "start",
+      "s": "you call it"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "wrapper: before",
+      "k": "step",
+      "s": "print start"
+     },
+     {
+      "id": "c",
+      "c": 0,
+      "r": 2,
+      "t": "Real make_tea",
+      "k": "step",
+      "s": "does the work"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 3,
+      "t": "wrapper: after",
+      "k": "step",
+      "s": "print done"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 4,
+      "t": "Result",
+      "k": "out",
+      "s": "back to you"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "c"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e"
+     }
+    ]
+   },
+   "points": [
+    "`wrapper` still remembers `func` after `log_call` has finished. This is called a **closure**.",
+    "Put `@wraps(func)` on every wrapper you write."
+   ],
+   "trap": {
+    "bad": "def wrapper(*args):\n    func(*args)",
+    "good": "def wrapper(*args, **kwargs):\n    return func(*args, **kwargs)",
+    "why": "Without `return`, the answer is lost and every decorated function gives back `None`. Without `**kwargs`, keyword arguments crash."
+   }
+  },
+  {
+   "h": "Context managers",
+   "plain": "Some things must be closed after use: files, database links, network links. If your code crashes in between, the closing line may never run.\n\n`with` fixes that. You used it with `open()` in Unit 6. The object after `with` is a **context manager**. It has a set-up step and a clean-up step. The clean-up runs when the block ends, even if an error happens.\n\nYou can write your own with `@contextmanager`. Everything before `yield` is the set-up. Everything in `finally` is the clean-up. The `with` block runs at the `yield`.",
+   "like": "A fridge door with a spring. You open it and take the milk. Even if you drop the milk, the door shuts by itself.",
+   "code": [
+    {
+     "title": "Clean up, even after an error",
+     "src": "from contextlib import contextmanager\n\n@contextmanager\ndef open_shop(name):\n    print(f\"{name}: lights on\")\n    try:\n        yield name\n    finally:\n        print(f\"{name}: lights off\")\n\nwith open_shop(\"Chai Corner\") as shop:\n    print(\"serving at\", shop)\n\ntry:\n    with open_shop(\"Chai Corner\"):\n        raise ValueError(\"milk is over\")\nexcept ValueError as error:\n    print(\"problem:\", error)",
+     "out": "Chai Corner: lights on\nserving at Chai Corner\nChai Corner: lights off\nChai Corner: lights on\nChai Corner: lights off\nproblem: milk is over",
+     "run": true,
+     "say": "The value after `yield` is what `as shop` receives. In the second block the lights go off first, and then the error moves on to `except`.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "A class can be a context manager too. It needs the methods `__enter__` and `__exit__`.",
+    "`with` does not hide the error. It cleans up, then lets the error continue."
+   ],
+   "diagram": {
+    "title": "Inside a with block",
+    "caption": "Both paths go through clean-up.",
+    "cols": 2,
+    "nodes": [
+     {
+      "id": "a",
+      "c": 0,
+      "r": 0,
+      "t": "Set up",
+      "k": "start",
+      "s": "before yield"
+     },
+     {
+      "id": "b",
+      "c": 0,
+      "r": 1,
+      "t": "Your with block",
+      "k": "step"
+     },
+     {
+      "id": "c",
+      "c": 1,
+      "r": 1,
+      "t": "Error happens",
+      "k": "note"
+     },
+     {
+      "id": "d",
+      "c": 0,
+      "r": 2,
+      "t": "Clean up",
+      "k": "store",
+      "s": "always runs"
+     },
+     {
+      "id": "e",
+      "c": 0,
+      "r": 3,
+      "t": "Carry on",
+      "k": "out"
+     },
+     {
+      "id": "f",
+      "c": 1,
+      "r": 3,
+      "t": "Error moves on",
+      "k": "note",
+      "s": "to your except"
+     }
+    ],
+    "edges": [
+     {
+      "f": "a",
+      "t": "b"
+     },
+     {
+      "f": "b",
+      "t": "d",
+      "l": "all fine"
+     },
+     {
+      "f": "b",
+      "t": "c",
+      "l": "error"
+     },
+     {
+      "f": "c",
+      "t": "d"
+     },
+     {
+      "f": "d",
+      "t": "e",
+      "l": "no error"
+     },
+     {
+      "f": "d",
+      "t": "f",
+      "l": "error"
+     }
+    ]
+   }
+  },
+  {
+   "h": "itertools and functools",
+   "plain": "Python comes with two boxes of ready-made tools. **itertools** has tools for loops. **functools** has tools for functions. You do not need to install them.\n\nStart with three from itertools. `chain` joins lists end to end. `batched` cuts data into equal groups. `pairwise` gives each item with the next one.\n\nFrom functools, start with `cache`. It remembers answers, so the same question is not worked out twice. This is called **memoization**. Use it only when the same input always gives the same answer. `partial` makes a new function with some arguments already filled in.",
+   "like": "`cache` is like Meera writing a regular customer's bill on the wall. Next time she reads the wall and skips the sum.",
+   "code": [
+    {
+     "title": "Tools for loops",
+     "src": "from itertools import batched, chain, pairwise\n\nmorning = [\"chai\", \"samosa\"]\nevening = [\"coffee\", \"chai\", \"vada\"]\n\nprint(list(chain(morning, evening)))\n\nfor tray in batched([\"cup\"] * 5, 2):\n    print(len(tray), \"cups on this tray\")\n\nsales = [100, 130, 90]\nprint([after - before for before, after in pairwise(sales)])",
+     "out": "['chai', 'samosa', 'coffee', 'chai', 'vada']\n2 cups on this tray\n2 cups on this tray\n1 cups on this tray\n[30, -40]",
+     "run": true,
+     "say": "`batched` makes trays of 2, and the last tray gets what is left. `pairwise` shows how sales changed from day to day.",
+     "lang": "python"
+    },
+    {
+     "title": "Remember answers with cache",
+     "src": "from functools import cache\n\n@cache\ndef delivery_cost(area):\n    print(\"working it out for\", area)\n    return len(area) * 5\n\nprint(delivery_cost(\"Station Road\"))\nprint(delivery_cost(\"Station Road\"))  # from memory",
+     "out": "working it out for Station Road\n60\n60",
+     "run": true,
+     "say": "`working it out` prints only once. The second call gets the saved answer. The arguments must be things that can be dict keys, such as strings, numbers and tuples.",
+     "lang": "python"
+    }
+   ],
+   "points": [
+    "`@cache` never forgets, so it can fill memory. `@lru_cache(maxsize=1000)` keeps only the 1000 most recently used answers.",
+    "`batched` needs Python 3.12 or newer."
+   ],
+   "trap": {
+    "bad": "@cache\ndef stock_left(item): ...",
+    "good": "def stock_left(item): ...",
+    "why": "Stock changes during the day. A cached function would keep giving the morning's number."
+   }
+  },
+  {
+   "h": "Standard library gems",
+   "plain": "The **standard library** is everything that comes with Python. Before you write a helper, check whether it is already there. Library code is tested by millions of people.\n\n`Counter` counts things. `defaultdict` gives a missing key a starting value, so you can group items without checking first. `datetime` handles dates and times. `statistics` finds averages.\n\nFor picking something at random, use `random`. For passwords and secret tokens, use `secrets`, because `random` can be guessed.\n\nYou do not need to memorise these. Just remember that they exist, and look up the details when you need them.",
+   "like": "Before buying a new tool, look in the kitchen drawer. The peeler is probably already there.",
+   "code": [
+    {
+     "title": "Count, group, dates",
+     "src": "from collections import Counter, defaultdict\nfrom datetime import date, timedelta\nfrom statistics import mean\n\nsold = [\"chai\", \"vada\", \"chai\", \"coffee\", \"chai\", \"vada\"]\nprint(Counter(sold).most_common(2))\n\nbills = [(\"Asha\", 45), (\"Ravi\", 20), (\"Asha\", 30)]\nby_name = defaultdict(list)\nfor name, amount in bills:\n    by_name[name].append(amount)\nprint(dict(by_name))\nprint(mean(by_name[\"Asha\"]))\n\ntoday = date(2026, 1, 28)\nprint(today + timedelta(days=7))\nprint(today.strftime(\"%d %b %Y\"))",
+     "out": "[('chai', 3), ('vada', 2)]\n{'Asha': [45, 30], 'Ravi': [20]}\n37.5\n2026-02-04\n28 Jan 2026",
+     "run": true,
+     "say": "`most_common(2)` gives the top two. `defaultdict(list)` starts each new name with an empty list. Date maths gets the month change right for you.",
+     "lang": "python"
+    }
+   ],
+   "table": {
+    "cols": [
+     "Need",
+     "Use"
+    ],
+    "rows": [
+     [
+      "count things",
+      "collections.Counter"
+     ],
+     [
+      "group things",
+      "collections.defaultdict"
+     ],
+     [
+      "dates and times",
+      "datetime"
+     ],
+     [
+      "secret tokens",
+      "secrets"
+     ],
+     [
+      "file paths",
+      "pathlib"
+     ]
+    ]
+   }
+  }
+ ],
+ "notes": [
+  {
+   "title": "Short loops, lazy loops",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Comprehension = loop in 1 line"
+    },
+    {
+     "t": "code",
+     "x": "[p * 2 for p in prices if p < 20]"
+    },
+    {
+     "t": "p",
+     "x": "read: ==for -> if -> front part=="
+    },
+    {
+     "t": "li",
+     "x": [
+      "[ ] list   { } set   {k: v} dict",
+      "( ) generator (lazy!)",
+      "too long? -> use a normal loop"
+     ]
+    },
+    {
+     "t": "h",
+     "x": "Functions are values"
+    },
+    {
+     "t": "p",
+     "x": "make_tea = the recipe card"
+    },
+    {
+     "t": "p",
+     "x": "make_tea() = actually cook"
+    },
+    {
+     "t": "code",
+     "x": "max(orders, key=lambda o: o[\"total\"])"
+    },
+    {
+     "t": "h",
+     "x": "yield"
+    },
+    {
+     "t": "dia",
+     "d": {
+      "title": "",
+      "caption": "",
+      "cols": 3,
+      "nodes": [
+       {
+        "id": "a",
+        "c": 0,
+        "r": 0,
+        "t": "ask",
+        "k": "start"
+       },
+       {
+        "id": "b",
+        "c": 1,
+        "r": 0,
+        "t": "run to yield",
+        "k": "step"
+       },
+       {
+        "id": "c",
+        "c": 2,
+        "r": 0,
+        "t": "give + pause",
+        "k": "out"
+       }
+      ],
+      "edges": [
+       {
+        "f": "a",
+        "t": "b"
+       },
+       {
+        "f": "b",
+        "t": "c"
+       }
+      ]
+     }
+    },
+    {
+     "t": "li",
+     "x": [
+      "return = __ends__ function",
+      "yield = __pauses__ function",
+      "generator works only ONCE"
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "List = all dosas now. Generator = 1 dosa per order."
+    }
+   ]
+  },
+  {
+   "title": "Wrap it, clean it, reuse it",
+   "blocks": [
+    {
+     "t": "h",
+     "x": "Decorator = gift wrap for a function"
+    },
+    {
+     "t": "code",
+     "x": "def deco(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs)\n    return wrapper"
+    },
+    {
+     "t": "box",
+     "x": "@deco above f  ->  f = deco(f)"
+    },
+    {
+     "t": "p",
+     "x": "==don't forget return== inside wrapper"
+    },
+    {
+     "t": "h",
+     "x": "with = clean-up always runs"
+    },
+    {
+     "t": "p",
+     "x": "@contextmanager: set up -> yield -> finally"
+    },
+    {
+     "t": "h",
+     "x": "Free tools (no install)"
+    },
+    {
+     "t": "tbl",
+     "cols": [
+      "need",
+      "tool"
+     ],
+     "rows": [
+      [
+       "count",
+       "Counter"
+      ],
+      [
+       "group",
+       "defaultdict(list)"
+      ],
+      [
+       "remember",
+       "@cache"
+      ],
+      [
+       "join lists",
+       "chain"
+      ],
+      [
+       "equal groups",
+       "batched"
+      ]
+     ]
+    },
+    {
+     "t": "trick",
+     "x": "3 W's: decorator Wraps, with Wipes up, cache Writes down."
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "title": "Cheap items on the menu",
+   "level": "easy",
+   "task": "Write `cheap_items(menu, limit)`. `menu` is a dict of item to price. Return a new dict with only the items whose price is `limit` or less. Use a dict comprehension. Do not change the old menu.",
+   "starter": "def cheap_items(menu, limit):\n    # TODO: build a new dict with a comprehension\n    return menu",
+   "hint": "You need both the name and the price of each item while you loop. Which dict method gives you both together?",
+   "solution": "def cheap_items(menu, limit):\n    return {item: price for item, price in menu.items() if price <= limit}",
+   "tests": "menu = {\"chai\": 10, \"coffee\": 25, \"samosa\": 15}\nassert cheap_items(menu, 15) == {\"chai\": 10, \"samosa\": 15}, \"With limit 15 you should keep chai and samosa (15 itself counts)\"\nassert cheap_items(menu, 5) == {}, \"If nothing is cheap enough, return an empty dict\"\nassert menu == {\"chai\": 10, \"coffee\": 25, \"samosa\": 15}, \"The original menu must not change\""
+  },
+  {
+   "title": "A running total, one value at a time",
+   "level": "medium",
+   "task": "Write a generator function `running_total(amounts)`. After each amount it yields the total so far. For 10, 20, 5 it yields 10, then 30, then 35. It must not read all the amounts first.",
+   "starter": "def running_total(amounts):\n    total = 0\n    # TODO: go through the amounts and yield the total so far\n    return []",
+   "hint": "Think about where the pause goes. The total must be handed over on every turn of the loop, not only at the end.",
+   "solution": "def running_total(amounts):\n    total = 0\n    for amount in amounts:\n        total += amount\n        yield total",
+   "tests": "seen = []\n\ndef source():\n    for amount in [1, 2, 3]:\n        seen.append(amount)\n        yield amount\n\nassert list(running_total([10, 20, 5])) == [10, 30, 35], \"10, 20, 5 should give 10, 30, 35\"\nassert list(running_total([])) == [], \"No amounts should give no totals\"\ntotals = running_total(source())\nassert hasattr(totals, \"__next__\"), \"Use yield, so that you get a generator and not a list\"\nassert next(totals) == 1 and seen == [1], \"Yield each total at once. Do not read all the amounts first\"\nassert next(totals) == 3, \"The second total should be 1 + 2 = 3\""
+  },
+  {
+   "title": "Try again decorator",
+   "level": "stretch",
+   "task": "Write a decorator `retry(func)`. When the function raises an `Exception`, call it again, up to 3 tries in total. Return the result as soon as one try works. If the third try fails too, let its error reach the caller. Keep the function's own name.",
+   "starter": "from functools import wraps\n\ndef retry(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        # TODO: allow up to 3 tries\n        return func(*args, **kwargs)\n    return wrapper",
+   "hint": "Loop over the try numbers. Only the last try is special: what should `except` do on that one? Look back at raising errors in Unit 6.",
+   "solution": "from functools import wraps\n\ndef retry(func):\n    @wraps(func)\n    def wrapper(*args, **kwargs):\n        for attempt in range(1, 4):\n            try:\n                return func(*args, **kwargs)\n            except Exception:\n                if attempt == 3:\n                    raise\n    return wrapper",
+   "tests": "calls = []\n\n@retry\ndef pay(amount, fails=0):\n    calls.append(amount)\n    if len(calls) <= fails:\n        raise ConnectionError(\"network is down\")\n    return f\"paid {amount}\"\n\nassert pay(50) == \"paid 50\" and len(calls) == 1, \"If the first try works, call the function once only\"\ncalls.clear()\nassert pay(80, fails=2) == \"paid 80\", \"If two tries fail, the third should still return the result\"\nassert len(calls) == 3, \"There should be exactly 3 tries here\"\ncalls.clear()\ntry:\n    pay(10, fails=99)\nexcept ConnectionError:\n    pass\nelse:\n    assert False, \"After 3 failed tries the error must reach the caller\"\nassert len(calls) == 3, \"Stop after 3 tries\"\nassert pay.__name__ == \"pay\", \"Keep the name with @wraps(func)\""
+  }
+ ],
+ "project": {
+  "title": "Sales log cruncher",
+  "brief": "Build a small tool that reads a big sales file line by line and prints a report. It must never load the whole file into memory.",
+  "steps": [
+   "Write a script that makes a test file of 200,000 lines, such as `Asha,chai,10`.",
+   "Write a generator `read_sales(path)` that opens the file and yields one sale at a time as a dict.",
+   "Use `Counter` to count each item sold, and `defaultdict` to add up the money for each customer.",
+   "Write a `@timed` decorator that prints how long a function took. Use `time.perf_counter()`.",
+   "Print the top 3 items and the top 5 customers, sorted with a key function."
+  ],
+  "done": [
+   "The report is right for a 10-line file that you checked by hand.",
+   "`read_sales` has no list that holds all the lines.",
+   "`@timed` works on two different functions."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "What does `[n * 2 for n in [1, 2, 3] if n > 1]` give?",
+   "o": [
+    "[2, 4, 6]",
+    "[4, 6]",
+    "[2, 3]",
+    "[1, 4, 6]"
+   ],
+   "a": 1,
+   "why": "The `if` drops 1, then 2 and 3 are doubled."
+  },
+  {
+   "q": "What happens at the moment you call a generator function?",
+   "o": [
+    "All its code runs",
+    "It runs up to the first yield",
+    "It returns a list",
+    "None of its code runs yet"
+   ],
+   "a": 3,
+   "why": "You get a generator object, and the code starts only when a value is asked for."
+  },
+  {
+   "q": "You run `list(gen)` twice on the same generator. What does the second one give?",
+   "o": [
+    "An empty list",
+    "The same values again",
+    "An error",
+    "The values in reverse"
+   ],
+   "a": 0,
+   "why": "A generator is used up after one pass."
+  },
+  {
+   "q": "`@log_call` above `def make_tea` is short for what?",
+   "o": [
+    "log_call(make_tea())",
+    "make_tea(log_call)",
+    "make_tea = log_call(make_tea)",
+    "log_call = make_tea"
+   ],
+   "a": 2,
+   "why": "The decorator gets the function and its result takes over the same name."
+  },
+  {
+   "q": "An error happens inside a `with` block. What comes next?",
+   "o": [
+    "The clean-up is skipped",
+    "The clean-up runs, then the error moves on",
+    "The error is hidden",
+    "The block starts again"
+   ],
+   "a": 1,
+   "why": "`with` always cleans up, and normally the error then carries on."
+  },
+  {
+   "q": "Which function is a good choice for `@cache`?",
+   "o": [
+    "One that reads the current stock",
+    "One that sends an SMS",
+    "One that gives the time now",
+    "One that does slow maths on its inputs"
+   ],
+   "a": 3,
+   "why": "The same input always gives the same answer there, so saving it is safe."
+  }
+ ],
+ "interview": [
+  {
+   "q": "What is the difference between a list comprehension and a generator expression?",
+   "a": "A list comprehension builds the whole list in memory straight away. A generator expression gives values one at a time, so it uses very little memory. I use a generator when I only loop once or the data is large. I use a list when I need the values again or need to index them."
+  },
+  {
+   "q": "Explain what a decorator is and where you have used one.",
+   "a": "A decorator is a function that takes a function and returns a new one with extra behaviour. I would use one for logging, timing, retries or checking a login, so that code is not repeated. I add `functools.wraps` so the original name and docstring are kept."
+  },
+  {
+   "q": "What does yield do that return does not?",
+   "a": "`return` ends the function and hands back one result. `yield` hands back a value and pauses, keeping the local variables. The next request carries on from that point. So a function with `yield` can produce a long stream of values without holding them all."
+  },
+  {
+   "q": "Why use a with statement instead of calling close yourself?",
+   "a": "If an error happens before the close line, that line is skipped and the file stays open. A `with` block runs its clean-up in both cases. You can write your own with `__enter__` and `__exit__`, or with `contextlib.contextmanager`."
+  }
+ ],
+ "recall": [
+  "Read a comprehension from the `for`, then the `if`, then the front part.",
+  "`yield` pauses a function, `return` ends it.",
+  "A generator can be looped over once only.",
+  "`@deco` above `f` means `f = deco(f)`.",
+  "A `with` block cleans up even when there is an error.",
+  "`Counter` counts, `defaultdict(list)` groups, `@cache` remembers."
+ ],
+ "ai": {
+  "prompt": "I am a beginner learning comprehensions, generators, decorators and context managers in Python. Give me one short loop at a time and ask me to rewrite it with one of these tools. Do not show me the answer. If I am wrong, point at the part to look at and ask me a question about it. After three rounds, ask me when a plain loop would be better.",
+  "check": "Run every sample yourself. Check that a decorator's wrapper returns the result, and that the AI did not swap a clear loop for a one-liner that is hard to read."
+ },
+ "video": {
+  "scenes": [
+   {
+    "kind": "title",
+    "title": "Pythonic power tools",
+    "sub": "Say more with less code",
+    "say": [
+     {
+      "c": "Meera's code works, but the same loops and log lines are everywhere."
+     },
+     {
+      "c": "Today you get short, clean tools that Python developers use every day."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "A loop in one line",
+    "src": "prices = [10, 25, 40, 15]\n\ncheap = [p for p in prices if p < 20]\nprint(cheap)",
+    "hl": [
+     [
+      1
+     ],
+     [
+      3
+     ],
+     [
+      3
+     ],
+     [
+      4
+     ]
+    ],
+    "out": "[10, 15]",
+    "say": [
+     {
+      "c": "Here are four prices, and we want only the cheap ones."
+     },
+     {
+      "c": "A list comprehension builds the new list in one line."
+     },
+     {
+      "c": "Read it from the for: take each price, if it is under 20, keep it.",
+      "v": "Read it from the for. Take each price, and if it is under twenty, keep it."
+     },
+     {
+      "c": "We get ten and fifteen, and the old list is safe."
+     }
+    ]
+   },
+   {
+    "kind": "compare",
+    "title": "List or generator?",
+    "left": {
+     "h": "List",
+     "items": [
+      "makes everything first",
+      "holds it all in memory"
+     ]
+    },
+    "right": {
+     "h": "Generator",
+     "items": [
+      "makes one when asked",
+      "tiny memory, used once"
+     ]
+    },
+    "say": [
+     {
+      "c": "A list is like cooking five hundred dosas before the shop opens."
+     },
+     {
+      "c": "A generator cooks one dosa each time a customer asks for it."
+     }
+    ]
+   },
+   {
+    "kind": "code",
+    "title": "yield pauses",
+    "src": "def make_cups(count):\n    for n in range(1, count + 1):\n        yield f\"cup {n}\"\n\nfor cup in make_cups(2):\n    print(cup)",
+    "hl": [
+     [
+      1,
+      2
+     ],
+     [
+      3
+     ],
+     [
+      5,
+      6
+     ]
+    ],
+    "out": "cup 1\ncup 2",
+    "say": [
+     {
+      "c": "This function looks normal, but it has the word yield."
+     },
+     {
+      "c": "Yield hands over one cup, then the function pauses and remembers its place."
+     },
+     {
+      "c": "The loop asks again, and the function carries on from that spot."
+     }
+    ]
+   },
+   {
+    "kind": "analogy",
+    "title": "A decorator is gift wrap",
+    "pairs": [
+     [
+      "The gift",
+      "Your function"
+     ],
+     [
+      "Wrapping paper",
+      "The wrapper"
+     ],
+     [
+      "Wrap any gift",
+      "@log_call on top"
+     ]
+    ],
+    "say": [
+     {
+      "c": "Next, decorators: think of your function as a gift.",
+      "v": "Next, decorators. Think of your function as a gift."
+     },
+     {
+      "c": "The decorator adds something around it, but the gift inside stays the same."
+     },
+     {
+      "c": "Put an at sign and a name on top, and any function gets wrapped."
+     }
+    ]
+   },
+   {
+    "kind": "flow",
+    "title": "What happens in a call",
+    "nodes": [
+     {
+      "t": "You call it"
+     },
+     {
+      "t": "Before",
+      "s": "print start"
+     },
+     {
+      "t": "Real function",
+      "s": "does the work"
+     },
+     {
+      "t": "After",
+      "s": "print done"
+     }
+    ],
+    "loop": false,
+    "say": [
+     {
+      "c": "You call the function in the normal way."
+     },
+     {
+      "c": "The wrapper runs first, and can write a log line."
+     },
+     {
+      "c": "Then your real function does its work."
+     },
+     {
+      "c": "The wrapper finishes up and must return the result to you."
+     }
+    ]
+   },
+   {
+    "kind": "points",
+    "title": "with cleans up for you",
+    "items": [
+     "Set up, for example open a file",
+     "Do your work inside the block",
+     "Clean up, even after an error"
+    ],
+    "say": [
+     {
+      "c": "Some things must be closed after use, like files and databases."
+     },
+     {
+      "c": "You do your work inside a with block."
+     },
+     {
+      "c": "When the block ends, the clean up runs, even if there was an error."
+     }
+    ]
+   },
+   {
+    "kind": "boxes",
+    "title": "Free tools in the drawer",
+    "boxes": [
+     {
+      "name": "Counter",
+      "value": "counts things"
+     },
+     {
+      "name": "defaultdict",
+      "value": "groups things"
+     },
+     {
+      "name": "cache",
+      "value": "saves answers"
+     },
+     {
+      "name": "batched",
+      "value": "equal groups"
+     }
+    ],
+    "say": [
+     {
+      "c": "Python also comes with ready made tools, so check before you write your own."
+     },
+     {
+      "c": "Counter counts things, and default dict groups them.",
+      "show": 2
+     },
+     {
+      "c": "Cache remembers answers, and batched cuts a long list into equal groups."
+     }
+    ]
+   },
+   {
+    "kind": "recap",
+    "title": "Remember",
+    "items": [
+     "Comprehension: a short loop that builds",
+     "yield: one value at a time",
+     "@decorator wraps, with cleans up"
+    ],
+    "say": [
+     {
+      "c": "A comprehension builds a new list, set or dict in one short line."
+     },
+     {
+      "c": "Yield gives one value at a time, so big data stays small in memory."
+     },
+     {
+      "c": "Decorators wrap your functions, and with always cleans up after you."
+     }
+    ]
+   }
+  ]
+ },
+ "sources": [
+  {
+   "t": "Python docs: Functional programming HOWTO",
+   "u": "https://docs.python.org/3/howto/functional.html"
+  },
+  {
+   "t": "Python docs: itertools",
+   "u": "https://docs.python.org/3/library/itertools.html"
+  },
+  {
+   "t": "Python docs: functools",
+   "u": "https://docs.python.org/3/library/functools.html"
+  },
+  {
+   "t": "Python docs: contextlib",
+   "u": "https://docs.python.org/3/library/contextlib.html"
+  }
+ ]
+}

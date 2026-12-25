@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:06.627
+Meera's menu has twelve items, and twelve separate names are hard to manage.
+
+00:00:06.947 --> 00:00:12.029
+Python has four containers that keep many values together in one place.
+
+00:00:13.299 --> 00:00:16.413
+A list is like a queue, where order matters and people come and go.
+
+00:00:16.733 --> 00:00:21.103
+A dict is like your contacts: search a name, get the number.
+
+00:00:21.423 --> 00:00:25.411
+A set is like a guest list, where each name appears only once.
+
+00:00:26.681 --> 00:00:30.190
+We make a list with square brackets, and Ravi is at the front.
+
+00:00:30.510 --> 00:00:33.162
+append adds Neha to the end of the line.
+
+00:00:33.482 --> 00:00:38.515
+pop(0) takes out the first person and hands us the name.
+
+00:00:39.785 --> 00:00:43.413
+A dict stores pairs, and each pair has a key and a value.
+
+00:00:43.733 --> 00:00:46.150
+Setting a new key adds bun to the menu.
+
+00:00:46.470 --> 00:00:49.763
+To read a price, we give the key and get the value back.
+
+00:00:50.083 --> 00:00:55.423
+get returns our fallback when the key is missing.
+
+00:00:56.693 --> 00:00:59.282
+These people came to the stall on Monday.
+
+00:00:59.602 --> 00:01:02.008
+On Tuesday a slightly different group came.
+
+00:01:02.328 --> 00:01:07.753
+One symbol between two sets tells us that Asha came on both days.
+
+00:01:09.023 --> 00:01:14.415
+With b = a there is still only one list, so both names see every change.
+
+00:01:14.735 --> 00:01:17.577
+Ask for a copy, and you get a separate list to edit.
+
+00:01:18.847 --> 00:01:23.355
+Suppose each menu item is a small dict with a name and a price.
+
+00:01:23.675 --> 00:01:28.179
+A key function looks at one item and returns the value to compare.
+
+00:01:28.499 --> 00:01:33.135
+Python sorts by those values and gives you a new list, cheapest first.
+
+00:01:34.405 --> 00:01:38.495
+When you need to find something by its name, use a dict.
+
+00:01:38.815 --> 00:01:41.700
+When repeats must disappear, use a set.
+
+00:01:42.020 --> 00:01:45.850
+When things have an order and keep changing, use a list.
+
+00:01:46.170 --> 00:01:49.857
+For a small group that never changes, use a tuple.
+
+00:01:51.127 --> 00:01:57.927
+Choose your container first, and your code becomes shorter.
+
+00:01:58.247 --> 00:02:03.022
+get() is the safe way to look up a key that may be missing.
+
+00:02:03.342 --> 00:02:08.252
+b = a shares one list, so copy it when you need your own.
