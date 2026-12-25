@@ -12,7 +12,9 @@ Then open http://localhost:8123 and press **Install app**.
 
 ## Put it on a phone
 
-Phones only install web apps from an https address. Upload the `site/` folder to any static host (GitHub Pages, Netlify, Cloudflare Pages), open the address on the phone and press **Install app** (on iPhone: Share, then Add to Home Screen). In **My course** you can save Python and the videos for use without internet.
+Open https://aniruddha-puranik.github.io/python-ai-study-kit/ on the phone and press **Install app** (on iPhone: Share, then Add to Home Screen). In **My course** you can save Python and the videos for use without internet.
+
+GitHub Pages puts the `site/` folder online again after every push to `main`.
 
 ## What is where
 
