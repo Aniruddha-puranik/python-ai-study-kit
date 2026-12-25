@@ -16,10 +16,6 @@ export function drawDiagrams(root) {
     tl.from(rest, { autoAlpha: 0, duration: .25, stagger: .04 }, .1 * nodes.length + .3);
   });
 }
-// The notes are written onto the page line by line, like a pen moving left to right.
-export function writeNotes(root) {
-  root.querySelectorAll('.pg').forEach(p => gsap.fromTo(p.children, { clipPath: 'inset(-10% 100% -10% 0%)' }, { clipPath: 'inset(-10% -5% -10% 0%)', duration: .5, stagger: .11, ease: 'power1.inOut', clearProps: 'clipPath', scrollTrigger: { trigger: p, start: 'top 75%', once: true } }));
-}
 const loops = {
   steam: e => gsap.fromTo(e, { y: 6, autoAlpha: .25 }, { y: -10, autoAlpha: 1, duration: 1.9, ease: 'sine.inOut', yoyo: true, repeat: -1 }),
   float: e => gsap.to(e, { y: -8, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1 }),

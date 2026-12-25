@@ -1,6 +1,6 @@
 # Python to AI study kit
 
-Learn Python from the first line of code to building with AI: 24 units in 5 stages. Every unit has a narrated video, simple lessons with examples, flow diagrams, two pages of handwritten notes, practice that runs real Python in the browser, a quiz and interview questions.
+Learn Python from the first line of code to building with AI: 24 units in 5 stages. Every unit has a narrated video, simple lessons with examples, flow diagrams, handwritten notes in a notebook you open and page through, practice that runs real Python in the browser, a quiz and interview questions.
 
 ## Open it on this computer
 

@@ -4,6 +4,7 @@ import { showCode, editor, copy } from './code.js';
 import * as motion from './motion.js';
 import { warm } from './py.js';
 import { fluid } from './fluid.js';
+import { book } from './book.js';
 
 const main = document.getElementById('main'), $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const cache = {}; let IDX, install;
@@ -24,6 +25,9 @@ function notePage(p) {
   }[b.t]()));
   return e;
 }
+const noteBlocks = async n => (await unitData(n)).notes.map(p => [...notePage(p).children]);
+const noteFonts = () => Promise.all(['400 18px Kalam', '700 18px Kalam', '500 14px JB'].map(f => document.fonts.load(f).catch(() => {})));
+const noteCover = (big, small, name) => `<img src="img/snake.svg" alt=""><span class="lab"><b>${esc(big)}</b><span>${esc(small)}</span>${name ? `<i>${esc(name)}</i>` : ''}</span>`;
 function layDia() { $$('.dia', main).forEach(layoutDiagram); }
 let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(layDia, 80); }).observe(main);
 
@@ -65,7 +69,7 @@ async function unitPage(n, sec) {
   <nav class="tabs" aria-label="In this unit"><div class="wrap">${SECS.map(([k, t]) => `<a href="#/u/${n}/${k}" data-s="${k}">${t}</a>`).join('')}</div></nav><div class="wrap">
   <section class="sec" id="s-watch"><h2 class="sr">Watch</h2><div class="watch"><div>${m.hasVideo ? `<video controls playsinline preload="metadata" poster="${v}.jpg"><source src="${v}.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="${v}.vtt"></video><div class="row" style="margin-top:.8rem"><button class="btn ghost sv"></button><details class="inl"><summary>Read the words</summary><div>${u.words.map(s => `<p style="margin-bottom:.7rem">${esc(s.join(' '))}</p>`).join('')}</div></details></div>` : `<div class="novideo"><b>The video for this unit is not ready yet</b><span>The lesson below covers everything in it.</span></div>`}</div><div><h3>After this unit you can</h3><ul class="ticks">${u.outcomes.map(x => `<li>${inline1(x)}</li>`).join('')}</ul><h3 style="margin-top:1.3rem">In a real job</h3><p>${inline1(u.jobskill)}</p></div></div><div class="hook">${md(u.hook)}</div></section>
   <section class="sec" id="s-learn"><h2>Learn</h2><p class="mute">Read one idea at a time. Press Run on any example, change it, and run it again.</p><div class="tl"></div></section>
-  <section class="sec" id="s-notes"><h2>Handwritten notes</h2><p class="mute">Two pages to read the night before an interview. <a href="pdf/Handwritten_Notes.pdf" download>Download all notes as a PDF</a></p><div class="pages"></div></section>
+  <section class="sec" id="s-notes"><h2>Handwritten notes</h2><p class="mute">A small notebook to read the night before an interview. Open it, then turn the pages. <a href="pdf/Handwritten_Notes.pdf" download>Download all notes as a PDF</a></p><div class="nb"></div></section>
   <section class="sec" id="s-practice"><h2>Practice</h2><p class="mute">Write it yourself, then press Check. Your code is saved on this device.</p><div class="pl"></div></section>
   <section class="sec" id="s-quiz"><h2>Quiz</h2><p class="mute">Six questions. Get five right to finish this part.</p><div class="quiz"></div></section>
   <section class="sec" id="s-interview"><h2>Interview questions</h2><p class="mute">Say your answer aloud first, then open it.</p>${u.interview.map(q => `<details><summary>${inline1(q.q)}</summary><div>${md(q.a)}</div></details>`).join('')}
@@ -90,7 +94,8 @@ async function unitPage(n, sec) {
     b.append(g); tl.append(e);
   }
   if (!await rest()) return;
-  u.notes.forEach(p => $('.pages').append(notePage(p)));
+  await noteFonts(); if (!tl.isConnected) return;
+  book($('.nb'), { segs: [n], title: () => u.title, cover: noteCover(u.title, `Unit ${n} notes`, state.name), start: () => null, load: noteBlocks });
   if (!await rest()) return;
   u.practice.forEach((p, i) => {
     const e = h(`<div class="ex"><h3>${esc(p.title)}<span class="lv">${{ easy: 'Easy', medium: 'Medium', stretch: 'Stretch' }[p.level]}</span></h3><div class="txt">${md(p.task)}</div><div class="ew"></div><details class="inl"><summary>Give me a hint</summary><div>${md(p.hint)}</div></details><br><details class="inl"><summary>Show one solution</summary><div style="max-width:none"></div></details></div>`);
@@ -99,7 +104,7 @@ async function unitPage(n, sec) {
   });
   $('.pl').append(h(`<div class="ex"><h3>Unit project: ${esc(u.project.title)}</h3><div class="txt">${md(u.project.brief)}</div><ol class="pts" style="counter-reset:n">${u.project.steps.map((x, i) => `<li>${i + 1}. ${inline1(x)}</li>`).join('')}</ol><p><b>It is done when</b></p><ul class="ticks">${u.project.done.map(x => `<li>${inline1(x)}</li>`).join('')}</ul></div>`));
   quiz($('.quiz'), u); $('.cpai').onclick = () => copy(u.ai.prompt);
-  await document.fonts.ready; if (!await rest()) return; layDia(); motion.addMotion(() => { motion.drawDiagrams(main); motion.writeNotes(main); });
+  await document.fonts.ready; if (!await rest()) return; layDia(); motion.addMotion(() => motion.drawDiagrams(tl));
   const tabs = $$('.tabs a'), obs = new IntersectionObserver(() => { let c = 'watch'; for (const [k] of SECS) if ($(`#s-${k}`)?.getBoundingClientRect().top < 190) c = k; if (scrollY) state.part = c; tabs.forEach(a => { const on = a.dataset.s === c; if (on && !a.classList.contains('on')) a.parentNode.scrollTo({ left: a.offsetLeft - 80, behavior: motion.calm() ? 'auto' : 'smooth' }); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20), rootMargin: '-180px 0px 0px' });
   SECS.forEach(([k]) => obs.observe($(`#s-${k}`))); leave = () => obs.disconnect();
   if (sec) $(`#s-${sec}`)?.scrollIntoView();
@@ -137,11 +142,12 @@ async function saveBtn(b, n, m, after) {
 
 /* notes, code, revise, my course, search */
 async function notes(sel) {
-  const n = +sel || state.last || 1;
-  main.innerHTML = `<div class="wrap page"><h1>Handwritten notes</h1><p>Every unit on two pages, for quick revision.</p><div class="row" style="margin-bottom:1.4rem"><a class="btn" href="pdf/Handwritten_Notes.pdf" download>${icon('down', 19)}All notes, PDF</a><a class="btn ghost" href="pdf/Study_Book.pdf" download>${icon('down', 19)}Full study book, PDF</a></div><div class="chips">${IDX.units.map(u => `<button aria-pressed="${u.n === n}" data-n="${u.n}">${u.n}. ${esc(u.title)}</button>`).join('')}</div><div class="pages"></div></div>`;
-  const draw = async k => { const u = await unitData(k), p = $('.pages'); p.innerHTML = `<h2 class="sr">${esc(u.title)}</h2>`; u.notes.forEach(x => p.append(notePage(x))); await document.fonts.ready; layDia(); motion.addMotion(() => motion.writeNotes(p)); motion.refresh(); };
-  $$('.chips button').forEach(b => b.onclick = () => { $$('.chips button').forEach(x => x.setAttribute('aria-pressed', x === b)); history.replaceState(null, '', `#/notes/${b.dataset.n}`); draw(+b.dataset.n); });
-  motion.page(main); await draw(n); const on = $('.chips [aria-pressed=true]'); on.parentNode.scrollLeft = on.offsetLeft - 40;
+  main.innerHTML = `<div class="wrap page"><h1>Handwritten notes</h1><p>All 24 units in one notebook. Open it, then turn the pages.</p><h2 class="sr">The notebook</h2><div></div><h2>Take it with you</h2><div class="row"><a class="btn ghost" href="pdf/Handwritten_Notes.pdf" download>${icon('down', 19)}All notes, PDF</a><a class="btn ghost" href="pdf/Study_Book.pdf" download>${icon('down', 19)}Full study book, PDF</a></div></div>`;
+  await noteFonts(); const box = $('.page>div'); if (!box || shown !== 'notes') return; const mark = () => meta(state.note?.[0]) ? state.note : null;
+  const toc = () => [IDX.stages.flatMap(([k, t]) => [h(`<h4>${esc(t)}</h4>`), h(`<ul class="toc">${IDX.units.filter(u => u.stage === k).map(u => `<li><button data-go="${u.n}">${u.n}. ${esc(u.title)}</button></li>`).join('')}</ul>`)])]; 
+  const b = book(box, { segs: [0, ...IDX.units.map(u => u.n)], keys: true, title: n => n > 0 ? `${n}. ${meta(n).title}` : '', cover: noteCover('Python to AI', 'Handwritten notes', state.name), start: mark,
+    load: async n => { if (n) return noteBlocks(n); const [x] = toc(); x.unshift(h('<h3>Contents</h3>')); return [x]; }, seen: (n, i) => { state.note = n ? [n, i] : null; history.replaceState(null, '', n ? `#/notes/${n}` : '#/notes'); } });
+  motion.page(main); if (meta(+sel)) setTimeout(() => b.open(mark()?.[0] === +sel ? mark() : [+sel, 0]), motion.calm() ? 0 : 500);
 }
 function play() {
   warm();

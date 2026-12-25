@@ -1,6 +1,6 @@
 // Everything the learner has done, kept on this device only.
 const KEY = 'pyai.v1';
-const blank = () => ({ units: {}, theme: 'auto', last: null, part: '', name: '', asked: false, code: {}, days: [] });
+const blank = () => ({ units: {}, theme: 'auto', last: null, part: '', note: null, name: '', asked: false, code: {}, days: [] });
 const tidy = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
 let s; try { s = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { s = blank(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
@@ -9,6 +9,7 @@ export const state = {
   get theme() { return s.theme; }, set theme(v) { s.theme = v; save(); },
   get last() { return s.last; }, set last(v) { s.last = v; save(); },
   get part() { return s.part; }, set part(v) { if (v !== s.part) { s.part = v; save(); } },
+  get note() { return s.note; }, set note(v) { s.note = v; save(); },
   get name() { return tidy(s.name); }, set name(v) { s.name = tidy(v); s.asked = true; save(); },
   get asked() { return s.asked; }, set asked(v) { s.asked = v; save(); },
   get days() { return s.days; },
